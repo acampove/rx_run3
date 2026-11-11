@@ -3,14 +3,13 @@ import os
 ENV      = 'rx_run3'
 LOGDIR   = '/publicfs/ucas/user/campoverde/Jobs/snakemake'
 PACDIR   = '/publicfs/ucas/user/campoverde/Packages/cal-rx-run3'
-ANADIR   = os.environ['ANADIR']
-HOME     = os.environ['HOME']
+ANADIR   = '/publicfs/ucas/user/campoverde/Data'
+HOME     = '/afs/ihep.ac.cn/users/c/campoverde'
 NJOBS    = config['njobs']
 NTOYS    = config['ntoys']
 PROJECTS = config['projects']
 Q2BINS   = config['q2bins']
-
-outputs = [ f'{ANADIR}/systematics/nominal/{proj}_{q2bin}_{ijob:03d}.parquet' for ijob in range(NJOBS) for q2bin in Q2BINS for proj in PROJECTS ]
+outputs  = [ f'{ANADIR}/systematics/nominal/{proj}_{q2bin}_{ijob:03d}.parquet' for ijob in range(NJOBS) for q2bin in Q2BINS for proj in PROJECTS ]
 
 rule all:
     input : outputs
@@ -40,7 +39,7 @@ rule toys:
         set -euo pipefail
         cd {params.pkg}
 
-        pixi run --as-is run-toys -q {wildcards.q2bin} -s {wildcards.ijob} -n {params.ntoys} -p {wildcards.proj}
+        pixi run --as-is rxfitter run-toys -q {wildcards.q2bin} -s {wildcards.ijob} -n {params.ntoys} -p {wildcards.proj}
         ) > {log.prc} 2>&1
 
         JOBID=$(grep -m1 '^ClusterId' $_CONDOR_JOB_AD | awk '{{print $3}}')
