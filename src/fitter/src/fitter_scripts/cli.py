@@ -12,6 +12,7 @@ from enum       import StrEnum, auto
 from typing     import Final
 from pathlib    import Path
 from rx_common  import Trigger, Qsq
+from rx_common  import Project
 from dmu        import LogLevels, LogStore
 from dmu.stats  import zfit
 from dmu.stats  import FitResult
@@ -447,11 +448,15 @@ def expected_background(
         kind = 'expected_background',
         name = f'{trigger}_{q2bin}_bkg')
 # ----------------------
-def load_nll(syst : Systematic, q2bin : Qsq) -> tuple[ExtendedUnbinnedNLL, Constraints, FitResult]:
+def _load_nll(
+    syst  : Systematic,
+    proj  : Project,
+    q2bin : Qsq) -> tuple[ExtendedUnbinnedNLL, Constraints, FitResult]:
     '''
     Parameters
     ----------------
     syst : Systematic variation
+    proj : E.g. rk, rkst or rx
     q2bin: q2 bin for which fit is needed
 
     Returns
@@ -459,7 +464,7 @@ def load_nll(syst : Systematic, q2bin : Qsq) -> tuple[ExtendedUnbinnedNLL, Const
     Tuple holding likelihood, constraints and fit result for given q2 bin and systematic
     '''
     ana_dir = Path(os.environ['ANADIR'])
-    out_dir = ana_dir / f'fits/data/nll/{syst}/default_default_all/rare/{q2bin}'
+    out_dir = ana_dir / f'fits/data/nll_{proj}/{syst}/default_default_all/rare/{q2bin}'
 
     nll = sut.load_nll(out_dir / 'nll.bytes')
     res = FitResult.from_json(path = out_dir / 'result.json')
@@ -472,14 +477,15 @@ def load_nll(syst : Systematic, q2bin : Qsq) -> tuple[ExtendedUnbinnedNLL, Const
 # ----------------------
 @app.command()
 def run_toys(
-    q2bin: Qsq = typer.Option(..., '--q2bin', '-q', help='q2 bin'),
-    seed : int = typer.Option(..., '--seed' , '-s', help='Random seed'),
-    ntoy : int = typer.Option(..., '--ntoy' , '-n', help='Number of toys')):
+    q2bin: Qsq     = typer.Option(..., '--q2bin'  , '-q', help='q2 bin'),
+    proj : Project = typer.Option(..., '--project', '-p', help='Project'),
+    seed : int     = typer.Option(..., '--seed'   , '-s', help='Random seed'),
+    ntoy : int     = typer.Option(..., '--ntoy'   , '-n', help='Number of toys')):
 
     zfit.run.set_graph_mode(False)
     syst = Systematic.nominal
 
-    nll, cns, res = load_nll(syst = syst, q2bin = q2bin)
+    nll, cns, res = _load_nll(syst = syst, q2bin = q2bin, proj = proj)
 
     cfg  = ToyConf(
         ntoys            = ntoy,
