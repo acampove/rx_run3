@@ -497,7 +497,7 @@ def run_toys(
         nll = nll,
         res = res,
         cns = cns)
-    mkr.get_parameter_information(name = f'{seed:03d}')
+    mkr.get_parameter_information(name = 'toys')
 # ----------------------
 if __name__ == '__main__':
     app()
