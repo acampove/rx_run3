@@ -55,7 +55,9 @@ def _load_constraints(kind : Literal['correlated', 'uncorrelated']) -> Sequence[
     -------------
     List holding constraints
     '''
-    cons = Constraints.from_package(package = 'dmu_data', loc = f'tests/stats/constraints/{kind}.yaml')
+    cons = Constraints[Constraint1D | ConstraintND].from_package(
+        package = 'dmu_data',
+        loc     = f'tests/stats/constraints/{kind}.yaml')
 
     return list(cons.root.values())
 # ---------------------------------
@@ -154,11 +156,8 @@ def test_constraintND():
     '''
     Test ND constraints, loading and resampling
     '''
-    obj    = _load_constraints(kind = 'correlated')[0]
-    data   = obj.model_dump()
-
+    cons   = _load_constraints(kind = 'correlated')[0]
     holder = ParsHolder()
-    cons   = ConstraintND(**data)
     zcons  = cons.zfit_cons(holder)
 
     assert isinstance(zcons, GConstraint)

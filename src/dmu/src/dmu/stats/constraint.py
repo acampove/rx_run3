@@ -301,7 +301,7 @@ class Constraints[C : Constraint](RootModel[Mapping[str,C]], Serializable, froze
 
         raise ValueError(f'Found multiple values for parameter {name}')
 # ----------------------------------------
-class ConstraintND(Constraint, frozen = True, strict = True):
+class ConstraintND(Constraint, frozen = True, strict = True, extra='forbid'):
     '''
     Class meant to symbolize NDimensional Gaussian constraint
     '''
@@ -517,7 +517,7 @@ class ConstraintND(Constraint, frozen = True, strict = True):
         for new_value, observation in zip(new_values[0], self.observations.values(), strict = True):
             observation.set_value(new_value)
 # ----------------------------------------
-class Constraint1D(Constraint, frozen = True, strict = True):
+class Constraint1D(Constraint, frozen = True, strict = True, extra='forbid'):
     '''
     Class representing Gaussian 1D constrain
     '''
