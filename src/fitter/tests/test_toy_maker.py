@@ -5,7 +5,7 @@ import pytest
 import mplhep
 import matplotlib.pyplot as plt
 
-from typing      import Any, Final
+from typing      import Final
 from pathlib     import Path
 from zfit.loss   import ExtendedUnbinnedNLL
 from fitter      import ToyPlotter
@@ -51,11 +51,13 @@ def test_simple(
     log.info('')
     nll   = get_nll(kind='s+b', suffix = '')
 
-    data  = gut.yaml_to_json(package='fitter_data', fpath='tests/toys/toy_maker.yaml')
-    cfg   = ToyConf.model_validate_json(data)
+    cfg   = ToyConf.from_package(
+        package = 'fitter_data',
+        loc     = 'tests/toys/toy_maker.yaml')
 
-    data  = gut.load_data(package='fitter_data', fpath='tests/fits/constraint_adder.yaml')
-    cons  = Constraints[Constraint1D | ConstraintND](root = data)
+    cons  = Constraints[Constraint1D | ConstraintND].from_package(
+        package = 'fitter_data',
+        loc     = 'tests/fits/constraint_adder.yaml')
 
     assert isinstance(nll, ExtendedUnbinnedNLL)
     adr_1d = ConstraintAdder[Constraint1D](nll = nll, constraints = cons.one_dim)
@@ -101,12 +103,14 @@ def test_integration(
     nll   = get_nll(kind='s+b', suffix = '')
     assert isinstance(nll, ExtendedUnbinnedNLL)
 
-    data_str = gut.yaml_to_json(package='fitter_data', fpath='tests/toys/toy_maker.yaml')
-    cfg  = ToyConf.model_validate_json(data_str)
-    cfg  = cfg.model_copy(update = {'ntoys' : ntoys})
+    cfg = ToyConf.from_package(
+        package = 'fitter_data',
+        loc     = 'tests/toys/toy_maker.yaml')
+    cfg = cfg.model_copy(update = {'ntoys' : ntoys})
 
-    data : dict[str,Any] = gut.load_data(package='fitter_data', fpath='tests/fits/constraint_adder.yaml')
-    cns  = Constraints[Constraint1D | ConstraintND](root = data)
+    cns = Constraints[Constraint1D | ConstraintND].from_package(
+        package = 'fitter_data',
+        loc     = 'tests/fits/constraint_adder.yaml')
 
     adr_1d = ConstraintAdder[Constraint1D](nll = nll, constraints = cns.one_dim)
     nll    = adr_1d.get_nll()
