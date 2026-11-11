@@ -2,9 +2,10 @@
 Script used to manage jobs in IHEP
 '''
 
+import time
 import getpass
-import argparse
 import subprocess
+import tyro
 
 from typing      import Final
 from dataclasses import dataclass
@@ -20,36 +21,28 @@ _USER : Final[str] = getpass.getuser()
 
 _CONDOR_CMD : Final[list[str]] = ['hep_q', '-u', _USER]
 '''Command needed to query user jobs'''
+
+_SLEEP : Final[int] = 60
+'''Number of seconds after releasing jobs when script will check again for held jobs'''
 #------------------------------
-@dataclass
+@dataclass(frozen=True)
 class Conf:
     '''
     Used to configure job management
     '''
-    dry_run   : bool
-    '''If true will stop before running any hep related command'''
-    memory    : int
+    memory   : int
     '''Memory requested'''
-    held_jobs : list[str]
-    '''List of job IDs associated to held jobs'''
+
+    dry_run   : bool = False
+    '''If true will stop before updating jobs'''
+
+    level  : int = 20
+    '''Log level'''
+
+    keep_running : bool = False
+    '''If true will start a monitoring loop to edit job and release periodically'''
 #------------------------------
-def _get_args() -> Conf:
-    parser = argparse.ArgumentParser(description='Used to perform several operations on held jobs')
-    parser.add_argument('-m', '--memory' , type=int, help='Memory, in MB', required=True)
-    parser.add_argument('-d', '--dry_run',           help='Testing flag' , action  ='store_true')
-    parser.add_argument('-l', '--level'  , type=int, help='Log level'    , choices =[10, 20, 30, 40], default=20)
-    args = parser.parse_args()
-
-    conf = Conf(
-        memory   = args.memory,
-        dry_run  = args.dry_run,
-        held_jobs= [])
-
-    log.setLevel(args.level)
-
-    return conf
-#------------------------------
-def _set_held_jobs(cfg : Conf) -> None:
+def _get_held_jobs() -> list[str]:
     output = subprocess.check_output(_CONDOR_CMD, text=True)
     l_line = output.splitlines()
 
@@ -61,7 +54,7 @@ def _set_held_jobs(cfg : Conf) -> None:
 
         l_job_id.append(l_word[0])
 
-    cfg.held_jobs = l_job_id
+    return l_job_id
 #------------------------------
 def _run_command(cfg : Conf, cmd : str, options : list[str]) -> None:
     if  cfg.dry_run:
@@ -74,11 +67,11 @@ def _run_command(cfg : Conf, cmd : str, options : list[str]) -> None:
     if stat.returncode != 0:
         raise ValueError(f'Process returned exit status: {stat.returncode}')
 #------------------------------
-def _update_memory(cfg : Conf):
+def _update_memory(cfg : Conf, held_jobs : list[str]) -> None:
     '''
     Will change jobs memory and release
     '''
-    for job_id in cfg.held_jobs:
+    for job_id in held_jobs:
         try:
             _run_command(cfg, 'hep_edit'   ,  [job_id, '-m', str(cfg.memory)])
             _run_command(cfg, 'hep_release',  [job_id])
@@ -89,14 +82,22 @@ def main():
     '''
     Script starts here
     '''
-    cfg = _get_args()
-    _set_held_jobs(cfg = cfg)
+    cfg = tyro.cli(Conf)
 
-    if not cfg.held_jobs:
-        log.warning('No held jobs found')
-        return
+    log.setLevel(cfg.level)
 
-    _update_memory(cfg = cfg)
+    while True:
+        held_jobs = _get_held_jobs()
+
+        if held_jobs:
+            _update_memory(cfg = cfg, held_jobs = held_jobs)
+        else:
+            log.info('No held jobs found')
+
+        if not cfg.keep_running:
+            return
+
+        time.sleep(_SLEEP)
 #------------------------------
 if __name__ == '__main__':
     main()
