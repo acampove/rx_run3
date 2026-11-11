@@ -1,0 +1,8 @@
+njobs    : 20
+ntoys    : 200
+projects :
+  - rk
+  - rkst
+q2bins:
+  - low
+  - central
