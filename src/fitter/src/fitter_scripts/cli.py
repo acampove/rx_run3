@@ -482,7 +482,6 @@ def run_toys(
     seed : int     = typer.Option(..., '--seed'   , '-s', help='Random seed'),
     ntoy : int     = typer.Option(..., '--ntoy'   , '-n', help='Number of toys')):
 
-    zfit.run.set_graph_mode(False)
     syst = Systematic.nominal
 
     nll, cns, res = _load_nll(syst = syst, q2bin = q2bin, proj = proj)
