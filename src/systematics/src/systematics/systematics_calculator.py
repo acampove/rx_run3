@@ -18,7 +18,7 @@ zparam = zfit.param
 
 log    = LogStore.add_logger('rx_stats:systematics')
 # ------------------------------------
-class Calculator[PDF : zpdf.BasePDF ]:
+class SystematicsCalculator[PDF : zpdf.BasePDF ]:
     '''
     Class meant to:
 
