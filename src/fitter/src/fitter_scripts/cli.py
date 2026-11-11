@@ -6,25 +6,26 @@ import os
 import typer
 import pandas as pnd
 
-from zfit.loss  import ExtendedUnbinnedNLL
-from contextlib import ExitStack
-from enum       import StrEnum, auto
-from typing     import Final
-from pathlib    import Path
-from rx_common  import Trigger, Qsq
-from rx_common  import Project
-from dmu        import LogLevels, LogStore
-from dmu.stats  import zfit
-from dmu.stats  import FitResult
-from dmu.stats  import Constraints
-from dmu.stats  import ConstraintND
-from dmu.stats  import Constraint1D
-from dmu.stats  import FitConf
-from dmu.stats  import utilities as sut
-from fitter     import ToyMaker, ToyConf
-from fitter     import Systematic
-from fitter     import YieldGrid
-from fitter     import FitSummary
+from zfit.loss   import ExtendedUnbinnedNLL
+from contextlib  import ExitStack
+from enum        import StrEnum, auto
+from typing      import Final
+from pathlib     import Path
+from rx_common   import Trigger, Qsq
+from rx_common   import Project
+from dmu         import LogLevels, LogStore
+from dmu.stats   import zfit
+from dmu.stats   import FitResult
+from dmu.stats   import Constraints
+from dmu.stats   import ConstraintND
+from dmu.stats   import Constraint1D
+from dmu.stats   import FitConf
+from dmu.stats   import utilities as sut
+from fitter      import ToyMaker, ToyConf
+from fitter      import Systematic
+from fitter      import YieldGrid
+from fitter      import FitSummary
+from systematics import SystematicsCalculator
 
 app = typer.Typer(
     help            = __doc__,
@@ -498,6 +499,36 @@ def run_toys(
         res = res,
         cns = cns)
     mkr.get_parameter_information(name = f'{proj}_{q2bin}')
+# ----------------------
+@app.command()
+def run_systematics_toys(
+    syst : Systematic = typer.Option(..., '--syst'   , '-S', help='Systematic variation'),
+    q2bin: Qsq        = typer.Option(..., '--q2bin'  , '-q', help='q2 bin'),
+    proj : Project    = typer.Option(..., '--project', '-p', help='Project'),
+    seed : int        = typer.Option(..., '--seed'   , '-s', help='Random seed'),
+    ntoy : int        = typer.Option(..., '--ntoy'   , '-n', help='Number of toys')):
+
+    nll_nom, cns_nom, res_nom = _load_nll(syst = Systematic.nominal, q2bin = q2bin, proj = proj)
+    nll_sys, cns_sys, res_sys = _load_nll(syst = syst              , q2bin = q2bin, proj = proj)
+
+    cfg  = ToyConf(
+        ntoys            = ntoy,
+        rseed            = seed,
+        output_directory = Path(f'systematics/{syst}'),
+        fit_conf         = FitConf(run_gof=False))
+
+    scal = SystematicsCalculator(
+        poi = proj,
+        nll = nll_nom,
+        cns = cns_nom,
+        res = res_nom,
+        cfg = cfg)
+
+    scal.switch_model(
+        nll   = nll_sys,
+        cns   = cns_sys,
+        res   = res_sys,
+        label = syst)
 # ----------------------
 if __name__ == '__main__':
     app()
