@@ -497,7 +497,7 @@ def run_toys(
         nll = nll,
         res = res,
         cns = cns)
-    mkr.get_parameter_information(name = 'toys')
+    mkr.get_parameter_information(name = f'{proj}_{q2bin}')
 # ----------------------
 if __name__ == '__main__':
     app()
