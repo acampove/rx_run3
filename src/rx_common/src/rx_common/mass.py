@@ -216,36 +216,36 @@ class Mass(StrEnum):
             # B+
             # ------------
             case Mass.bp_ee:
-                return r'$M(K^+e^+e^-)$ MeV'
+                return r'$M(K^+e^+e^-)$'
             case Mass.bp_mm:
-                return r'$M(K^+\mu^+\mu^-)$ MeV'
+                return r'$M(K^+\mu^+\mu^-)$'
             case Mass.bp_dtf_jpsi:
-                return r'$M_{DTF}^{J/\psi}(B^+)$ MeV'
+                return r'$M_{DTF}^{J/\psi}(B^+)$'
             case Mass.bp_dtf_psi2:
-                return r'$M_{DTF}^{\psi(2S)}(B^+)$ MeV'
+                return r'$M_{DTF}^{\psi(2S)}(B^+)$'
             case Mass.bp_bcor_ee:
-                return r'$M^{corr}(K^+e^+e^-)$ MeV'
+                return r'$M^{corr}(K^+e^+e^-)$'
             case Mass.bp_bcor_smr:
-                return r'$M^{corr,smr}(K^+e^+e^-)$ MeV'
+                return r'$M^{corr,smr}(K^+e^+e^-)$'
             case Mass.bp_kk:
-                return r'$M^{KK}(B^+)$ MeV'
+                return r'$M^{KK}(B^+)$'
             case Mass.bp_pipi:
-                return r'$M^{\pi\pi}(B^+)$ MeV'
+                return r'$M^{\pi\pi}(B^+)$'
             # ------------
             # B0
             # ------------
             case Mass.bd_ee:
-                return r'$M(K^+\pi^-e^+e^-)$ MeV'
+                return r'$M(K^+\pi^-e^+e^-)$'
             case Mass.bd_mm:
-                return r'$M(K^+\pi^-\mu^+\mu^-)$ MeV'
+                return r'$M(K^+\pi^-\mu^+\mu^-)$'
             case Mass.bd_dtf_jpsi:
-                return r'$M_{DTF}^{J/\psi}(B^0)$ MeV'
+                return r'$M_{DTF}^{J/\psi}(B^0)$'
             case Mass.bd_dtf_psi2:
                 return r'$M_{DTF}^{\psi(2S)}(B^0)$'
             case Mass.bd_bcor_ee:
-                return r'$M^{corr}(K^+\pi^-e^+e^-)$ MeV'
+                return r'$M^{corr}(K^+\pi^-e^+e^-)$'
             case Mass.bd_bcor_smr:
-                return r'$M^{corr,smr}(K^+\pi^-e^+e^-)$ MeV'
+                return r'$M^{corr,smr}(K^+\pi^-e^+e^-)$'
             case Mass.bd_kk:
                 return r'$M^{KK}(B^0)$'
             case Mass.bd_pipi:
