@@ -32,18 +32,26 @@ pulls:
   normalized: true
 
 plots:
-  rk:
-    binning: [0, 3, 60]
+  rk_val:
+    binning: [1.7, 2.5, 60]
     yscale: 'linear'
     labels: ['$R_K$', 'Entries']
+  rk_unc:
+    binning: [3.25, 4.25, 60]
+    yscale: 'linear'
+    labels: ['$\delta(R_K)[\%]$', 'Entries']
 plugin:
   pulls:
-    rk: {}
+    rk_pul: {}
   errors:
-    rk:
+    rk_unc:
       format : '{:.2f}'
       symbol : '\delta'
 
 summary:
-  median :
-    - rk
+  pulls:
+    - rk_pul
+  median:
+    - rk_unc
+    - rk_val
+  mean : []
