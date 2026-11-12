@@ -47,7 +47,7 @@ class ObservableConf(BaseModel, frozen = True):
         Fit observable needed by zfit
         '''
         return zfit.Space(
-            obs    = 'Mass',
+            obs    = self.mass.latex,
             label  = self.mass,
             limits = self.range)
 # ------------------------------
