@@ -2,7 +2,7 @@ general:
   size: [15, 10]
 
 saving:
-  plt_dir: toys/plots/rk
+  plt_dir: toys/plots/rk_low
 
 correlation:
   size     : [20, 15]
@@ -33,11 +33,11 @@ pulls:
 
 plots:
   rk_val:
-    binning: [1.7, 2.5, 60]
+    binning: [1.5, 2.5, 60]
     yscale: 'linear'
     labels: ['$R_K$', 'Entries']
   rk_unc:
-    binning: [3.25, 4.25, 60]
+    binning: [5.5, 8, 60]
     yscale: 'linear'
     labels: ['$\delta(R_K)[\%]$', 'Entries']
 plugin:
