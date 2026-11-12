@@ -69,7 +69,7 @@ def test_database(
     '''
     Test reading from database
     '''
-    obs = zfit.Space(Mass.bp_bcor, limits=(4700, 6000))
+    obs = zfit.Space(Mass.bp_bcor_ee, limits=(4700, 6000))
 
     ctx_1 = Cache.cache_root(path = tmp_path)
     ctx_2 = DataPreprocessor.use_database()
@@ -251,7 +251,7 @@ def test_ph_sample(
     '''
     Test MC over few entries
     '''
-    obs   = zfit.Space(Mass.bp_bcor, limits=(4700, 6000))
+    obs   = zfit.Space(Mass.bp_bcor_ee, limits=(4700, 6000))
     ctx_1 = Cache.cache_root(path = tmp_path)
     ctx_2 = RDFGetter.max_entries(value = 1000)
     ctx_3 = DataPreprocessor.use_database()

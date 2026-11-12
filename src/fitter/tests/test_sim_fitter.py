@@ -97,7 +97,7 @@ def test_nomc(tmp_path : Path):
     Test for components that have no MC associated
     '''
     cfg_obs = ObservableConf(
-        mass  = Mass.bp_bcor,
+        mass  = Mass.bp_bcor_ee,
         range = (4500, 7000))
 
     data = gut.load_data(package='fitter_data', fpath='rare/rk/ee/comb.yaml')
@@ -122,8 +122,9 @@ def test_nocat(tmp_path : Path):
     Test for components without categories, e.g. muon
     '''
     cfg_obs = ObservableConf(
-        mass  = Mass.bp,
+        mass  = Mass.bp_mm,
         range = (4800, 6000))
+
     data  = gut.load_data(package='fitter_data', fpath='rare/rk/mm/bpkpmm.yaml')
     cfg   = ParametricConf(**data)
     cfg  = cfg.model_copy(update = {'cfg_obs' : cfg_obs})
@@ -146,7 +147,7 @@ def test_param_clone(
     '''
     q2bin   = Qsq.low
     cfg_obs = ObservableConf(
-        mass  = Mass.bp_bcor,
+        mass  = Mass.bp_bcor_ee,
         range = (4500, 7000))
 
     if   trigger == Trigger.rk_ee_os:
@@ -191,7 +192,7 @@ def test_param_region(
     '''
     q2bin   = Qsq.low
     cfg_obs = ObservableConf(
-        mass  = Mass.bp_bcor,
+        mass  = Mass.bp_bcor_ee,
         range = (4500, 7000))
 
     if   trigger == Trigger.rk_ee_os:
@@ -239,7 +240,7 @@ def test_param_region_constrained(
     '''
     q2bin   = Qsq.central
     cfg_obs = ObservableConf(
-        mass  = Mass.bp_bcor,
+        mass  = Mass.bp_bcor_ee,
         range = (4500, 7000))
 
     if   trigger == Trigger.rk_ee_os:
@@ -593,7 +594,7 @@ def test_rare_mm(
     trigger = {Component.bpkpmm : Trigger.rk_mm_os, Component.bdkstkpimm : Trigger.rkst_mm_os}[component]
 
     cfg_obs   = ObservableConf(
-        mass  = Mass.bd,
+        mass  = Mass.bd_mm,
         range = (5100, 5500))
 
     data = gut.load_data(package='fitter_data', fpath=f'rare/{dirname}/mm/{component}.yaml')
