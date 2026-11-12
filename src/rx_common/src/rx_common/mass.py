@@ -163,7 +163,7 @@ class Mass(StrEnum):
         if trigger == Trigger.rkst_mm_os:
             return Mass.bd_mm
 
-        raise ValueError(f'Invalid project: {trigger}')
+        raise ValueError(f'Invalid trigger: {trigger}')
     # ------------------------------
     @property
     def is_dtf(self) -> bool:
@@ -220,17 +220,17 @@ class Mass(StrEnum):
             case Mass.bp_mm:
                 return r'$M(K^+\mu^+\mu^-)$ MeV'
             case Mass.bp_dtf_jpsi:
-                return r'$M_{DTF}^{J/\psi}(B^+)$'
+                return r'$M_{DTF}^{J/\psi}(B^+)$ MeV'
             case Mass.bp_dtf_psi2:
-                return r'$M_{DTF}^{\psi(2S)}(B^+)$'
+                return r'$M_{DTF}^{\psi(2S)}(B^+)$ MeV'
             case Mass.bp_bcor_ee:
                 return r'$M^{corr}(K^+e^+e^-)$ MeV'
             case Mass.bp_bcor_smr:
                 return r'$M^{corr,smr}(K^+e^+e^-)$ MeV'
             case Mass.bp_kk:
-                return r'$M^{KK}(B^+)$'
+                return r'$M^{KK}(B^+)$ MeV'
             case Mass.bp_pipi:
-                return r'$M^{\pi\pi}(B^+)$'
+                return r'$M^{\pi\pi}(B^+)$ MeV'
             # ------------
             # B0
             # ------------
@@ -239,7 +239,7 @@ class Mass(StrEnum):
             case Mass.bd_mm:
                 return r'$M(K^+\pi^-\mu^+\mu^-)$ MeV'
             case Mass.bd_dtf_jpsi:
-                return r'$M_{DTF}^{J/\psi}(B^0)$'
+                return r'$M_{DTF}^{J/\psi}(B^0)$ MeV'
             case Mass.bd_dtf_psi2:
                 return r'$M_{DTF}^{\psi(2S)}(B^0)$'
             case Mass.bd_bcor_ee:
