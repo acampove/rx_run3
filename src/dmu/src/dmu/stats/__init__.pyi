@@ -29,7 +29,7 @@ from .spline               import SplinePDF
 from .spline               import SplineRepr
 from .non_parametric_model import NonParametricModel
 # ----------------------------------------------
-from .fit_conf            import FitConf, KDEConf, PaddingConf
+from .fit_conf            import FitConf, KDEConf, PaddingConf, Context
 from .imports             import zfit
 from .imports             import tensorflow
 from .imports             import tf_config
@@ -112,4 +112,5 @@ __all__ = [
     'ParsHolder',
     'Measurement',
     'GofCalculator',
+    'Context',
 ]
