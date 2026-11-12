@@ -29,22 +29,22 @@ class Mass(StrEnum):
     '''
     # --------------------------
     bd_ee        = auto()
-    '''B0 mass ($K^+\pi^-e^+e^-$)'''
+    r'''B0 mass ($K^+\pi^-e^+e^-$)'''
 
     bp_ee        = auto()
-    '''B+ mass ($K^+e^+e^-$)'''
+    r'''B+ mass ($K^+e^+e^-$)'''
 
     bd_mm        = auto()
-    '''B0 mass ($K^+\pi^-\mu^+\mu^-$)'''
+    r'''B0 mass ($K^+\pi^-\mu^+\mu^-$)'''
 
     bp_mm        = auto()
-    '''B+ mass ($K^+\mu^+\mu^-$)'''
+    r'''B+ mass ($K^+\mu^+\mu^-$)'''
 
     bp_bcor_ee   = auto()
-    '''B+ mass with brem corrected electrons ($K^+e^+e^-$)'''
+    r'''B+ mass with brem corrected electrons ($K^+e^+e^-$)'''
 
     bd_bcor_ee   = auto()
-    '''B0 mass with brem corrected electrons ($K^+\pi^-e^+e^-$)'''
+    r'''B0 mass with brem corrected electrons ($K^+\pi^-e^+e^-$)'''
     # --------------------------
     bp_dtf_jpsi  = auto()
     '''B+ mass with DTF constraint on Jpsi mass'''
