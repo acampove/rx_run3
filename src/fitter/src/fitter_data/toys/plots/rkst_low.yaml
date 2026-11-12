@@ -1,0 +1,57 @@
+general:
+  size: [15, 10]
+
+saving:
+  plt_dir: toys/plots/rkst_low
+
+correlation:
+  size     : [20, 15]
+  title    : Correlation matrix
+  annot    : true
+  fmt      : '.3f'
+  vmin     : -1.0
+  vmax     : +1.0
+  cmap     : Spectral
+  linewidth: 0.5
+  annot_kws:
+    size : 15
+  rotation :
+    x    : 45
+
+generated:
+  x     : -1
+  label : Generated
+  ls    : --
+  c     : red
+  lw    : 1
+
+pulls:
+  binning   : [-4, +4, 60]
+  yscale    : 'linear'
+  labels    : ['VAR Pull', 'Entries']
+  normalized: true
+
+plots:
+  rkst_val:
+    binning: [1.5, 3.5, 60]
+    yscale: 'linear'
+    labels: ['$R_{K^*}$', 'Entries']
+  rkst_unc:
+    binning: [7.0, 11.0, 60]
+    yscale: 'linear'
+    labels: ['$\delta(R_{K^*})[\%]$', 'Entries']
+plugin:
+  pulls:
+    rkst_pul: {}
+  errors:
+    rkst_unc:
+      format : '{:.2f}'
+      symbol : '\delta'
+
+summary:
+  pulls:
+    - rkst_pul
+  median:
+    - rkst_unc
+    - rkst_val
+  mean : []
