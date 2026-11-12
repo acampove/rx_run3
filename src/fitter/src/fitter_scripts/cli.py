@@ -21,11 +21,15 @@ from dmu.stats   import ConstraintND
 from dmu.stats   import Constraint1D
 from dmu.stats   import FitConf
 from dmu.stats   import utilities as sut
+from dmu.generic import utilities as gut
 from fitter      import ToyMaker, ToyConf
 from fitter      import Systematic
 from fitter      import YieldGrid
 from fitter      import FitSummary
+from fitter      import ToyPlotter
 from systematics import SystematicsCalculator
+
+from .toy_fits   import load_toys_df
 
 app = typer.Typer(
     help            = __doc__,
@@ -482,7 +486,9 @@ def run_toys(
     proj : Project = typer.Option(..., '--project', '-p', help='Project'),
     seed : int     = typer.Option(..., '--seed'   , '-s', help='Random seed'),
     ntoy : int     = typer.Option(..., '--ntoy'   , '-n', help='Number of toys')):
-
+    '''
+    Run toy fits to nominal model, meant to check model stability
+    '''
     syst = Systematic.nominal
 
     nll, cns, res = _load_nll(syst = syst, q2bin = q2bin, proj = proj)
@@ -507,6 +513,9 @@ def run_systematics_toys(
     proj : Project    = typer.Option(..., '--project', '-p', help='Project'),
     seed : int        = typer.Option(..., '--seed'   , '-s', help='Random seed'),
     ntoy : int        = typer.Option(..., '--ntoy'   , '-n', help='Number of toys')):
+    '''
+    Runs fits to toys, meant to be used to assess systematics
+    '''
 
     nll_nom, cns_nom, res_nom = _load_nll(syst = Systematic.nominal, q2bin = q2bin, proj = proj)
     nll_sys, cns_sys, res_sys = _load_nll(syst = syst              , q2bin = q2bin, proj = proj)
@@ -529,6 +538,20 @@ def run_systematics_toys(
         cns   = cns_sys,
         res   = res_sys,
         label = syst)
+# ----------------------
+@app.command()
+def plot_toys(
+    syst : Systematic = typer.Option(..., '--syst'   , '-S', help='Systematic variation'),
+    q2bin: Qsq        = typer.Option(..., '--q2bin'  , '-q', help='q2 bin'),
+    proj : Project    = typer.Option(..., '--project', '-p', help='Project')):
+    '''
+    Plots distributions from toy fits
+    '''
+    df  = load_toys_df(syst = syst, q2bin = q2bin, project = proj)
+    cfg = gut.load_conf(package = 'fitter_data', fpath = f'toys/plots/{proj}.yaml')
+
+    ptr = ToyPlotter(df=df, cfg=cfg)
+    cfg = ptr.plot()
 # ----------------------
 if __name__ == '__main__':
     app()
