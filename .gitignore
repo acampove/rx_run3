@@ -182,3 +182,4 @@ poetry.toml
 
 *.json
 *.bin
+*.html
