@@ -122,6 +122,7 @@ systematics      = { path = "./src/systematics",      editable = true }
 pip         = '*'
 pv          = ">=1.12.0,<2"
 podman      = ">=5.8.3,<6"
+memray      = ">=1.20.0,<2"
 pre-commit  = '>=4.7.0,<5'
 btop        = '*'
 chafa       = '*'
