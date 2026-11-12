@@ -36,7 +36,7 @@ def test_swap():
     '''
     Test loading config for track swapped control regions
     '''
-    data = gut.load_data(package = 'fitter_data', fpath = 'rare/rk/mm/kmm_mkm/data.yaml')
+    data = gut.load_data(package = 'fitter_data', fpath = 'rare/rk/mm/brem_xx0-rk_mm_os-kmm_mkm/data.yaml')
     FitModelConf(**data)
 # ----------------------
 @pytest.mark.parametrize('channel', [Channel.ee, Channel.mm  ])
