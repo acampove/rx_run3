@@ -19,17 +19,17 @@ selection        :
   high   : {}
 observable:
   low:
-    mass : bd
+    mass : bd_mm
     range:
       - 5150
       - 5850
   central:
-    mass : bd
+    mass : bd_mm
     range:
       - 5150
       - 5850
   high:
-    mass : bd
+    mass : bd_mm
     range:
       - 5150
       - 5850
