@@ -69,7 +69,7 @@ def _get_nll_sim(nentries : int, alt : Literal['ee','mm','none']) -> tuple[zlos,
 def test_bootstrap(
     monkeypatch,
     tmp_path : Path,
-    ntoys    : int | None) -> None:
+    ntoys    : int) -> None:
     '''
     Parameters
     -------------
@@ -110,7 +110,7 @@ def test_bootstrap(
 def test_model_switch(
     monkeypatch,
     tmp_path : Path,
-    ntoys    : int | None) -> None:
+    ntoys    : int) -> None:
     '''
     Parameters
     -------------
@@ -159,7 +159,7 @@ def test_model_switch(
 def test_parameter_fixing(
     monkeypatch,
     tmp_path : Path,
-    ntoys    : int | None) -> None:
+    ntoys    : int) -> None:
     '''
     Test fixing nuisance parameters
 
@@ -213,7 +213,7 @@ def test_parameter_fixing(
 def test_sim_model_switch(
     monkeypatch,
     tmp_path : Path,
-    ntoys    : int | None) -> None:
+    ntoys    : int) -> None:
     '''
     Switch models in simultaneous fit
 
