@@ -547,8 +547,8 @@ def plot_toys(
     '''
     Plots distributions from toy fits
     '''
-    df  = load_toys_df(syst = syst, q2bin = q2bin, project = proj)
-    cfg = gut.load_conf(package = 'fitter_data', fpath = f'toys/plots/{proj}.yaml')
+    df  = load_toys_df(syst = syst, q2bin = q2bin, project = proj, missing_ok=True)
+    cfg = gut.load_conf(package = 'fitter_data', fpath = f'toys/plots/{proj}_{q2bin}.yaml')
 
     ptr = ToyPlotter(df=df, cfg=cfg)
     cfg = ptr.plot()
