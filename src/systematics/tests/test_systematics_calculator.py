@@ -239,7 +239,7 @@ def test_sim_model_switch(
         res = res_nom,
         cfg = cfg)
 
-    scal.make_toys()
+    scal.make_toys(name = 'nominal')
 
     scal.switch_model(
         nll     = nll_alt_ee,

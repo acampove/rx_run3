@@ -267,8 +267,12 @@ class SystematicsCalculator[PDF : zpdf.BasePDF ]:
 
         return df
     # ----------------------
-    def make_toys(self) -> pnd.DataFrame:
+    def make_toys(self, name : str) -> pnd.DataFrame:
         '''
+        Parameters
+        -------------
+        name: String used to name parquet files, e.g. {name}_001.parquet
+
         Returns
         -------------
         Dataframe with fit parameters, with each row corresponding to one toy
@@ -280,7 +284,7 @@ class SystematicsCalculator[PDF : zpdf.BasePDF ]:
             nll   = None,
             res   = None,
             cns   = None,
-            label = 'nominal')
+            label = name)
 
         return df
     # ----------------------
