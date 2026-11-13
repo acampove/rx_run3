@@ -147,7 +147,7 @@ build-image     = {
     cmd         = 'podman build --network=host -t rx_run3 -f Dockerfile .',
     description = 'Builds podman image from dockerfile using CI/CD environment packages'}
 container       = {
-    cmd         = "podman run -it --rm --network=host -v $ANADIR:/rx_dir:Z -e ANADIR=/rx_dir localhost/rx_run3:latest bash",
+    cmd         = "podman run -it --rm --network=host -v $ANADIR:/rx_dir:Z -e ANADIR=/rx_dir localhost/rx_run3:latest bash -c 'pixi shell -e ci-cd'",
     description = 'Create a container from the podman image created by build-image', depends-on = ['build-image']}
 test-dmu        = {
     cmd         = "podman run --rm localhost/rx_run3 sh -c 'cd /workspace && pixi run --as-is -e ci-cd test-dmu'",
