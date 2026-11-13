@@ -1,5 +1,5 @@
-njobs    : 20
-ntoys    : 200
+njobs    : 50
+ntoys    : 20
 projects :
   - rk
   - rkst
