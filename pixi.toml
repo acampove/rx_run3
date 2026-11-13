@@ -143,14 +143,16 @@ duckdb-cli       = ">=2.0.0,<3"
 
 [feature.image_test.tasks]
 build-image = 'podman build --network=host -t rx_run3 -f Dockerfile .'
+test-dmu    = { cmd = "podman run --rm localhost/rx_run3 sh -c 'cd /workspace && pixi run --as-is -e ci-cd test-dmu'" , depends-on = ['build-image'] }
 test-sel    = { cmd = "podman run --rm localhost/rx_run3 sh -c 'cd /workspace && pixi run --as-is -e ci-cd test-sel'" , depends-on = ['build-image'] }
-test-ml     = { cmd = "podman run --rm localhost/rx_run3 sh -c 'cd /workspace && pixi run --as-is -e ci-cd test-ml' " , depends-on = ['build-image'] }
 test-com    = { cmd = "podman run --rm localhost/rx_run3 sh -c 'cd /workspace && pixi run --as-is -e ci-cd test-com'" , depends-on = ['build-image'] }
+test-sys    = { cmd = "podman run --rm localhost/rx_run3 sh -c 'cd /workspace && pixi run --as-is -e ci-cd test-sys'" , depends-on = ['build-image'] }
 
 [feature.test.tasks]
-test-dmu    = 'pytest src/dmu/tests --ignore=src/dmu/tests/stats'
+test-dmu    = 'pytest src/dmu --ignore=src/dmu/tests/stats'
 test-sel    = 'pytest src/rx_selection/tests/test_selection.py src/rx_selection/tests/test_registry.py'
 test-com    = 'pytest src/rx_common'
+test-sys    = 'pytest src/systematics'
 
 [environments]
 default     = { features = ['gpu', 'dev', 'ana', 'image_test'] , solve-group = 'main'}

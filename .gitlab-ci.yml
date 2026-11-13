@@ -41,3 +41,4 @@ tests:
     - pixi run --as-is -e ci-cd test-dmu
     - pixi run --as-is -e ci-cd test-sel
     - pixi run --as-is -e ci-cd test-com
+    - pixi run --as-is -e ci-cd test-sys
