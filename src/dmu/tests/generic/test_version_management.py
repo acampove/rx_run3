@@ -12,12 +12,6 @@ from dmu.generic.version_management import get_latest_file
 from dmu.logging.log_store          import LogStore
 
 log=LogStore.add_logger('dmu:test_version_management')
-#-----------------------------------------------------------
-class Data:
-    '''
-    Class used to share attributes
-    '''
-    user    = os.environ['USER']
 # ----------------------
 @pytest.fixture(scope='session', autouse=True)
 def initialize():
