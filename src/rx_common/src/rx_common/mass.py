@@ -330,25 +330,34 @@ class MassDef(StrEnum):
         ---------------
         Specific version of mass associated to both this MassDef and the passed trigger
         '''
-        if trigger.is_muon and self == MassDef.default and trigger.project == Project.rk:
+        is_default  = self == MassDef.default
+        is_brem     = self == MassDef.brem_corr
+
+        is_muon     = trigger.is_muon
+        is_electron = trigger.is_electron
+
+        is_rk       = trigger.project == Project.rk
+        is_rkst     = trigger.project == Project.rkst
+
+        if is_muon and is_default and is_rk:
             return Mass.bp_mm
 
-        if trigger.is_muon and self == MassDef.default and trigger.project == Project.rkst:
+        if is_muon and is_default and is_rkst:
             return Mass.bd_mm
 
-        if trigger.is_muon:
+        if is_muon:
             raise ValueError(f'Invalid trigger {trigger} for mass definition {self}')
 
-        if trigger.is_electron and self == MassDef.default and trigger.project == Project.rk:
+        if is_electron and is_default and is_rk:
             return Mass.bp_ee
 
-        if trigger.is_electron and self == MassDef.default and trigger.project == Project.rkst:
+        if is_electron and is_default and is_rkst:
             return Mass.bd_ee
 
-        if trigger.is_electron and self == MassDef.brem_corr and trigger.project == Project.rk:
+        if is_electron and is_brem and is_rk:
             return Mass.bp_bcor_ee
 
-        if trigger.is_electron and self == MassDef.brem_corr and trigger.project == Project.rkst:
+        if is_electron and is_brem and is_rkst:
             return Mass.bd_bcor_ee
 
         raise ValueError(f'Invalid trigger/mass definition combination: {trigger}/{self}')
