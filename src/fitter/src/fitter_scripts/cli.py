@@ -537,7 +537,7 @@ def run_systematics_toys(
         nll   = nll_sys,
         cns   = cns_sys,
         res   = res_sys,
-        label = syst)
+        label = f'{proj}_{syst}_{q2bin}')
 # ----------------------
 @app.command()
 def plot_toys(
