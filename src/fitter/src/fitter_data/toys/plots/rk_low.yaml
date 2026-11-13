@@ -40,9 +40,49 @@ plots:
     binning: [5.5, 8, 60]
     yscale: 'linear'
     labels: ['$\delta(R_K)[\%]$', 'Entries']
+  yld_bpkpee_rk_brem_x12_val:
+    binning: [500, 1000, 60]
+    yscale: 'linear'
+    labels: ['$N_{B^+ \to K^+ e^+ e^-}^{R_K}$', 'Entries']
+  yld_comb_rk_brem_x12_val:
+    binning: [300, 700, 60]
+    yscale: 'linear'
+    labels: ['$N_{\text{comb}, ee}^{R_K}$', 'Entries']
+  ap_hypexp_comb_brem_x12_rk_ee_1_val:
+    binning: [-0.002, 0.009, 60]
+    yscale: 'linear'
+    labels: ['$\alpha_{\text{comb}, ee}$', 'Entries']
+  bt_hypexp_comb_brem_x12_rk_ee_1_val:
+    binning: [0.001, 0.0035, 60]
+    yscale: 'linear'
+    labels: ['$\beta_{\text{comb}, ee}$', 'Entries']
+  c_exp_comb_brem_xx0_rk_mm_1_val:
+    binning: [-0.003, 0.001, 60]
+    yscale: 'linear'
+    labels: ['$c_{\text{comb}, \mu\mu}$', 'Entries']
+  yld_comb_rk_brem_xx0_val:
+    binning: [150, 350, 60]
+    yscale: 'linear'
+    labels: ['$N_{\text{comb}, \mu\mu}^{R_K}$', 'Entries']
+  s_bdkstkpiee_brem_x12_val:
+    binning: [0, 0.3, 60]
+    yscale: 'linear'
+    labels: ['$s_{B_d\to K^*(\to K^+\pi^-)e^+e^-}$', 'Entries']
+  s_bpkstkpiee_brem_x12_val:
+    binning: [0, 0.03, 60]
+    yscale: 'linear'
+    labels: ['$s_{B^+\to K^{*+}(\to K^+\pi^0) e^+e^-}$', 'Entries']
 plugin:
   pulls:
     rk_pul: {}
+    yld_comb_rk_brem_xx0_pul: {}
+    yld_bpkpee_rk_brem_x12_pul: {}
+    yld_comb_rk_brem_x12_pul: {}
+    s_bdkstkpiee_brem_x12_pul: {}
+    s_bpkstkpiee_brem_x12_pul: {}
+    ap_hypexp_comb_brem_x12_rk_ee_1_pul: {}
+    bt_hypexp_comb_brem_x12_rk_ee_1_pul: {}
+    c_exp_comb_brem_xx0_rk_mm_1_pul: {}
   errors:
     rk_unc:
       format : '{:.2f}'
@@ -51,7 +91,23 @@ plugin:
 summary:
   pulls:
     - rk_pul
+    - yld_comb_rk_brem_xx0_pul
+    - yld_bpkpee_rk_brem_x12_pul
+    - yld_comb_rk_brem_x12_pul
+    - s_bdkstkpiee_brem_x12_pul
+    - s_bpkstkpiee_brem_x12_pul
+    - ap_hypexp_comb_brem_x12_rk_ee_1_pul
+    - bt_hypexp_comb_brem_x12_rk_ee_1_pul
+    - c_exp_comb_brem_xx0_rk_mm_1_pul
   median:
     - rk_unc
     - rk_val
+    - yld_comb_rk_brem_xx0_val
+    - yld_bpkpee_rk_brem_x12_val
+    - yld_comb_rk_brem_x12_val
+    - s_bdkstkpiee_brem_x12_val
+    - s_bpkstkpiee_brem_x12_val
+    - ap_hypexp_comb_brem_x12_rk_ee_1_val
+    - bt_hypexp_comb_brem_x12_rk_ee_1_val
+    - c_exp_comb_brem_xx0_rk_mm_1_val
   mean : []
