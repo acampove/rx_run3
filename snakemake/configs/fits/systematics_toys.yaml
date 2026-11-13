@@ -1,0 +1,13 @@
+njobs    : 50
+ntoys    : 20
+systematics:
+  - mm_sig
+  - ee_sig
+  - ee_cmb
+  - mm_cmb
+projects :
+  - rk
+  - rkst
+q2bins:
+  - low
+  - central
