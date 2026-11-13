@@ -1,7 +1,6 @@
 '''
 Module will hold test for pandas dataframes utilities
 '''
-import os
 import pytest
 import numpy
 import pandas                   as pnd
@@ -16,12 +15,6 @@ log=LogStore.add_logger('dmu:test:pdataframe:utilities')
 
 _NAN_FRACTION : Final[float] = 0.02
 '''Nan fraction injected in test'''
-# --------------------------------------
-class Data:
-    '''
-    Data class
-    '''
-    user    = os.environ['USER']
 # --------------------------------------
 @pytest.fixture(scope='module', autouse=True)
 def initialize():
