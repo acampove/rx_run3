@@ -111,8 +111,6 @@ class Mass(StrEnum):
                 return 'swp_jpsi_misid_pion_mass_swp'
             case Mass.swp_kpimm_mpimk:
                 return 'swp_jpsi_misid_kaon_mass_swp'
-            case _:
-                raise ValueError(f'Cannot determine branch name for: {self}')
     # ------------------------------
     @classmethod
     def dtf_from_qsq(cls, qsq : Qsq, project : Project) -> 'Mass':
@@ -126,19 +124,25 @@ class Mass(StrEnum):
         -----------------
         DTF mass type for given q2-bin
         '''
-        if project == Project.rk   and qsq == Qsq.jpsi:
+        is_rk   = project == Project.rk
+        is_rkst = project == Project.rkst
+
+        is_jpsi = qsq == Qsq.jpsi
+        is_psi2 = qsq == Qsq.psi2
+
+        if is_rk and is_jpsi:
             return Mass.bp_dtf_jpsi
 
-        if project == Project.rk   and qsq == Qsq.psi2:
+        if is_rk and is_psi2:
             return Mass.bp_dtf_psi2
 
-        if project == Project.rkst and qsq == Qsq.jpsi:
+        if is_rkst and is_jpsi:
             return Mass.bd_dtf_jpsi
 
-        if project == Project.rkst and qsq == Qsq.psi2:
+        if is_rkst and is_psi2:
             return Mass.bd_dtf_psi2
 
-        raise ValueError(f'Invalid project/q2-bin: {project}/{qsq}')
+        raise ValueError(f"Unsupported project {project} and qsq {qsq}")
     # ------------------------------
     @classmethod
     def raw_from_trigger(cls, trigger : Trigger) -> 'Mass':
@@ -212,6 +216,10 @@ class Mass(StrEnum):
             # ------------
             case Mass.swp_kmm_mkm:
                 return r'$M(K_{\to\ell},\ell)$'
+            case Mass.swp_kpimm_kmmpi:
+                return r'$M(\pi^+_{\to\mu^+}\mu^-)$'
+            case Mass.swp_kpimm_mpimk:
+                return r'$M(K^+_{\to\mu^+}\mu^-)$'
             # ------------
             # B+
             # ------------
@@ -228,9 +236,9 @@ class Mass(StrEnum):
             case Mass.bp_bcor_smr:
                 return r'$M^{corr,smr}(K^+e^+e^-)$'
             case Mass.bp_kk:
-                return r'$M^{KK}(B^+)$'
+                return r'$M(K^+e^+_{\to K^+}e^-{\to K^-})$'
             case Mass.bp_pipi:
-                return r'$M^{\pi\pi}(B^+)$'
+                return r'$M(K^+e^+_{\to \pi^+}e^-{\to\pi^-})$'
             # ------------
             # B0
             # ------------
@@ -247,11 +255,9 @@ class Mass(StrEnum):
             case Mass.bd_bcor_smr:
                 return r'$M^{corr,smr}(K^+\pi^-e^+e^-)$'
             case Mass.bd_kk:
-                return r'$M^{KK}(B^0)$'
+                return r'$M(K^+\pi^-e^+_{\to K^+}e^-_{\to K^-})$'
             case Mass.bd_pipi:
-                return r'$M^{\pi\pi}(B^0)$'
-            case _:
-                raise ValueError(f'Cannot determine latex for: {self}')
+                return r'$M(K^+\pi^-e^+_{\to \pi^+}e^-_{\to \pi^-})$'
     # ------------------------------
     @property
     def limits(self) -> tuple[float,float]:
