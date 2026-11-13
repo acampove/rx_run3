@@ -101,17 +101,17 @@ class Region(BaseModel, Serializable, frozen = True, extra = 'forbid', strict = 
 
         # Muon
         if self.trigger.is_muon and self.trigger.project == Project.rkst:
-            return Mass.bd
+            return Mass.bd_mm
 
         if self.trigger.is_muon and self.trigger.project == Project.rk:
-            return Mass.bp
+            return Mass.bp_mm
 
         # PID
         if self.trigger.has_pid and self.trigger.project == Project.rkst:
-            return Mass.bd_bcor
+            return Mass.bd_bcor_ee
 
         if self.trigger.has_pid and self.trigger.project == Project.rk:
-            return Mass.bp_bcor
+            return Mass.bp_bcor_ee
 
         # No PID
         if self.misid == MisID.kpiee_kpikk   and self.trigger.project == Project.rkst_no_pid:

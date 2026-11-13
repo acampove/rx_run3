@@ -4,22 +4,22 @@ trigger          : rkst_mm_os
 yields           : tests/likelihood_factory/rare_muon.yaml
 observable:
   low:
-    mass : bd
+    mass : bd_mm
     range:
       - 5150
       - 5850
   central:
-    mass : bd
+    mass : bd_mm
     range:
       - 5150
       - 5850
   jpsi:
-    mass : bd
+    mass : bd_mm
     range:
       - 5150
       - 5850
   high:
-    mass : bd
+    mass : bd_mm
     range:
       - 5150
       - 5850

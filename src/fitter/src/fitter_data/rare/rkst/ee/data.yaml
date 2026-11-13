@@ -70,17 +70,17 @@ selection        :
   high   : {}
 observable:
   low:
-    mass : bd_bcor
+    mass : bd_bcor_ee
     range:
       - 4600
       - 7000
   central:
-    mass : bd_bcor
+    mass : bd_bcor_ee
     range:
       - 4600
       - 7000
   high:
-    mass : bd_bcor
+    mass : bd_bcor_ee
     range:
       - 4600
       - 7000

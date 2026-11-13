@@ -15,7 +15,7 @@ def get_data(channel : Channel) -> dict[str,NpFltArray]:
         'Jpsi_Mass'            : rng.normal(3097, 10, SIZE),
         'B_TRUEM'              : rng.normal(5280,  1, SIZE),
         'Jpsi_TRUEM'           : rng.normal(3097,  1, SIZE),
-        Mass.bp_bcor.value     : rng.normal(loc = 5280, scale = 100,size = SIZE),
+        Mass.bp_bcor_ee.value  : rng.normal(loc = 5280, scale = 100,size = SIZE),
         Mass.bp_dtf_jpsi.value : rng.normal(loc = 5200, scale = 20, size = SIZE),
         Mass.bp_dtf_psi2.value : rng.normal(loc = 5200, scale = 20, size = SIZE),
     }

@@ -5,7 +5,6 @@ Module holding ToyPlotter class
 import os
 import copy
 import numpy
-import omegaconf
 import pandas            as pnd
 import seaborn           as sns
 import matplotlib.pyplot as plt
@@ -100,11 +99,12 @@ class ToyPlotter:
         '''
         d_latex    = {}
         for par_name in self._l_par:
-            try:
-                latex_name = cfg.plots[f'{par_name}_val'].labels[0]
-            except omegaconf.errors.ConfigKeyError as exc:
-                self._print_params()
-                raise MissingVariableConfiguration(f'Failed to find configuration for {par_name}') from exc
+            name = f'{par_name}_val'
+            if name not in cfg.plots:
+                log.warning(f'Failed to find configuration for {par_name}')
+                continue
+
+            latex_name = cfg.plots[name].labels[0]
 
             d_latex[par_name] = latex_name
 

@@ -130,7 +130,7 @@ class TransferFunctionMaker:
                 max_entries = _MAX_ENTRIES,
                 min_entries = _MIN_ENTRIES)
 
-        mass      = Mass.raw_from_project(project = trigger.project)
+        mass      = Mass.raw_from_trigger(trigger = trigger)
         masses, _ = obj.get_array(mass = mass)
 
         obj.save_selection(path = out_dir / 'target_selection.json')

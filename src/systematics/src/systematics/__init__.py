@@ -1,6 +1,6 @@
-from .systematics         import Calculator as SystematicsCalculator
-from .sys_plotter         import SysPlotter, SysPlotterCfg
-from .uncertainty_checker import UncertaintyChecker, UncertaintyCheckerCfg
+from .systematics_calculator  import SystematicsCalculator
+from .sys_plotter             import SysPlotter, SysPlotterCfg
+from .uncertainty_checker     import UncertaintyChecker, UncertaintyCheckerCfg
 
 __all__ = [
     'UncertaintyCheckerCfg',

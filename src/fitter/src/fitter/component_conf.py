@@ -39,7 +39,7 @@ class ObservableConf(BaseModel, frozen = True):
         Default instance of observable config
         needed for tests
         '''
-        return cls(mass = Mass.bp_bcor, range = (4500, 7000))
+        return cls(mass = Mass.bp_bcor_ee, range = (4500, 7000))
     # ------------------------
     @property
     def obs(self) -> zobs:
@@ -47,7 +47,7 @@ class ObservableConf(BaseModel, frozen = True):
         Fit observable needed by zfit
         '''
         return zfit.Space(
-            obs    = 'Mass',
+            obs    = self.mass.latex,
             label  = self.mass,
             limits = self.range)
 # ------------------------------

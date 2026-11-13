@@ -28,7 +28,7 @@ def initialize():
     '''
     LogStore.set_level('fitter:cmb_validator', 10)
 # ----------------------
-@pytest.mark.parametrize('mass'   , [Mass.bp_bcor])
+@pytest.mark.parametrize('mass'   , [Mass.bp_bcor_ee])
 @pytest.mark.parametrize('cutflow', ['cmb_window'])
 def test_config(
     tmp_path: Path,
@@ -127,7 +127,7 @@ def _get_df(
 
     return df
 # ----------------------
-@pytest.mark.parametrize('mass'   , [Mass.bp_bcor])
+@pytest.mark.parametrize('mass'   , [Mass.bp_bcor_ee])
 @pytest.mark.parametrize('cutflow', ['cmb_window'])
 def test_validation(
     tmp_path: Path,
@@ -175,7 +175,7 @@ def test_validation(
     ptr = BandPlotter(df = df, cfg = cfg_plt)
     ptr.plot()
 # ----------------------
-@pytest.mark.parametrize('mass'   , [Mass.bp_bcor])
+@pytest.mark.parametrize('mass'   , [Mass.bp_bcor_ee])
 @pytest.mark.parametrize('cutflow', ['cmb_window'])
 def test_kde_fit(
     tmp_path: Path,

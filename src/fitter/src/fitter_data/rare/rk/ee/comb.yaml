@@ -68,17 +68,17 @@ mod_cfg: &mod_cfg
     high   : {}
   observable:
     low:
-      mass : bp_bcor
+      mass : bp_bcor_ee
       range:
         - 4500
         - 6896
     central:
-      mass : bp_bcor
+      mass : bp_bcor_ee
       range:
         - 4500
         - 6896
     high:
-      mass : bp_bcor
+      mass : bp_bcor_ee
       range:
         - 4500
         - 6896

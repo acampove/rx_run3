@@ -27,14 +27,29 @@ class Mass(StrEnum):
     b_bcorr_pipi : B meson mass with electrons reconstructed as pions
     b_bcorr_kk   : B meson mass with electrons reconstructed as kaons
     '''
-    bp           = auto()
-    '''B+ mass'''
+    # --------------------------
+    bd_ee        = auto()
+    r'''B0 mass ($K^+\pi^-e^+e^-$)'''
+
+    bp_ee        = auto()
+    r'''B+ mass ($K^+e^+e^-$)'''
+
+    bd_mm        = auto()
+    r'''B0 mass ($K^+\pi^-\mu^+\mu^-$)'''
+
+    bp_mm        = auto()
+    r'''B+ mass ($K^+\mu^+\mu^-$)'''
+
+    bp_bcor_ee   = auto()
+    r'''B+ mass with brem corrected electrons ($K^+e^+e^-$)'''
+
+    bd_bcor_ee   = auto()
+    r'''B0 mass with brem corrected electrons ($K^+\pi^-e^+e^-$)'''
+    # --------------------------
     bp_dtf_jpsi  = auto()
     '''B+ mass with DTF constraint on Jpsi mass'''
     bp_dtf_psi2  = auto()
     '''B+ mass with DTF constraint on psi2S mass'''
-    bp_bcor      = auto()
-    '''B+ mass with brem corrected electrons'''
     bp_bcor_smr  = auto()
     '''B+ mass with brem correction and smearing'''
     bp_kk        = auto()
@@ -42,21 +57,16 @@ class Mass(StrEnum):
     bp_pipi      = auto()
     '''B+ mass with electrons reconstructed as pions'''
 
-    bd           = auto()
-    '''B0 mass'''
     bd_dtf_jpsi  = auto()
     '''B0 mass with DTF constraint on Jpsi mass'''
     bd_dtf_psi2  = auto()
     '''B0 mass with DTF constraint on psi2S mass'''
-    bd_bcor      = auto()
-    '''B0 mass with brem corrected electrons'''
     bd_bcor_smr  = auto()
     '''B0 mass with brem correction and smearing'''
     bd_kk        = auto()
     '''B0 mass with electrons reconstructed as kaons'''
     bd_pipi      = auto()
     '''B0 mass with electrons reconstructed as pions'''
-
     # ------------------------------------
     # Swap masses
     # ------------------------------------
@@ -81,13 +91,13 @@ class Mass(StrEnum):
         Branch name in ROOT trees
         '''
         match self:
-            case Mass.bp | Mass.bd:
+            case Mass.bp_ee | Mass.bd_ee | Mass.bp_mm | Mass.bd_mm:
                 return 'B_M'
             case Mass.bp_dtf_jpsi | Mass.bd_dtf_jpsi:
                 return 'B_const_mass_M'
             case Mass.bp_dtf_psi2 | Mass.bd_dtf_psi2:
                 return 'B_const_mass_psi2S_M'
-            case Mass.bp_bcor | Mass.bd_bcor:
+            case Mass.bp_bcor_ee | Mass.bd_bcor_ee:
                 return 'B_Mass'
             case Mass.bp_bcor_smr | Mass.bd_bcor_smr:
                 return 'B_Mass_smr'
@@ -101,8 +111,6 @@ class Mass(StrEnum):
                 return 'swp_jpsi_misid_pion_mass_swp'
             case Mass.swp_kpimm_mpimk:
                 return 'swp_jpsi_misid_kaon_mass_swp'
-            case _:
-                raise ValueError(f'Cannot determine branch name for: {self}')
     # ------------------------------
     @classmethod
     def dtf_from_qsq(cls, qsq : Qsq, project : Project) -> 'Mass':
@@ -116,38 +124,50 @@ class Mass(StrEnum):
         -----------------
         DTF mass type for given q2-bin
         '''
-        if project == Project.rk   and qsq == Qsq.jpsi:
+        is_rk   = project == Project.rk
+        is_rkst = project == Project.rkst
+
+        is_jpsi = qsq == Qsq.jpsi
+        is_psi2 = qsq == Qsq.psi2
+
+        if is_rk and is_jpsi:
             return Mass.bp_dtf_jpsi
 
-        if project == Project.rk   and qsq == Qsq.psi2:
+        if is_rk and is_psi2:
             return Mass.bp_dtf_psi2
 
-        if project == Project.rkst and qsq == Qsq.jpsi:
+        if is_rkst and is_jpsi:
             return Mass.bd_dtf_jpsi
 
-        if project == Project.rkst and qsq == Qsq.psi2:
+        if is_rkst and is_psi2:
             return Mass.bd_dtf_psi2
 
-        raise ValueError(f'Invalid project/q2-bin: {project}/{qsq}')
+        raise ValueError(f"Unsupported project {project} and qsq {qsq}")
     # ------------------------------
     @classmethod
-    def raw_from_project(cls, project : Project) -> 'Mass':
+    def raw_from_trigger(cls, trigger : Trigger) -> 'Mass':
         '''
         Parameters
         -----------------
-        project: E.g. rk or rkst
+        trigger: E.g. rk_mm_os
 
         Returns
         -----------------
-        Raw mass type for given project
+        Raw mass type for given trigger
         '''
-        if project == Project.rk  :
-            return Mass.bp_bcor
+        if trigger == Trigger.rk_ee_os:
+            return Mass.bp_bcor_ee
 
-        if project == Project.rkst:
-            return Mass.bd_bcor
+        if trigger == Trigger.rkst_ee_os:
+            return Mass.bd_bcor_ee
 
-        raise ValueError(f'Invalid project: {project}')
+        if trigger == Trigger.rk_mm_os:
+            return Mass.bp_mm
+
+        if trigger == Trigger.rkst_mm_os:
+            return Mass.bd_mm
+
+        raise ValueError(f'Invalid trigger: {trigger}')
     # ------------------------------
     @property
     def is_dtf(self) -> bool:
@@ -196,42 +216,48 @@ class Mass(StrEnum):
             # ------------
             case Mass.swp_kmm_mkm:
                 return r'$M(K_{\to\ell},\ell)$'
+            case Mass.swp_kpimm_kmmpi:
+                return r'$M(\pi^+_{\to\mu^+}\mu^-)$'
+            case Mass.swp_kpimm_mpimk:
+                return r'$M(K^+_{\to\mu^+}\mu^-)$'
             # ------------
             # B+
             # ------------
-            case Mass.bp:
-                return r'$M(B^+)$'
+            case Mass.bp_ee:
+                return r'$M(K^+e^+e^-)$'
+            case Mass.bp_mm:
+                return r'$M(K^+\mu^+\mu^-)$'
             case Mass.bp_dtf_jpsi:
                 return r'$M_{DTF}^{J/\psi}(B^+)$'
             case Mass.bp_dtf_psi2:
                 return r'$M_{DTF}^{\psi(2S)}(B^+)$'
-            case Mass.bp_bcor:
-                return r'$M_{corr}(B^+)$'
+            case Mass.bp_bcor_ee:
+                return r'$M^{corr}(K^+e^+e^-)$'
             case Mass.bp_bcor_smr:
-                return r'$M_{corr}^{smr}(B^+)$'
+                return r'$M^{corr,smr}(K^+e^+e^-)$'
             case Mass.bp_kk:
-                return r'$M^{KK}(B^+)$'
+                return r'$M(K^+e^+_{\to K^+}e^-{\to K^-})$'
             case Mass.bp_pipi:
-                return r'$M^{\pi\pi}(B^+)$'
+                return r'$M(K^+e^+_{\to \pi^+}e^-{\to\pi^-})$'
             # ------------
             # B0
             # ------------
-            case Mass.bd:
-                return r'$M(B^0)$'
+            case Mass.bd_ee:
+                return r'$M(K^+\pi^-e^+e^-)$'
+            case Mass.bd_mm:
+                return r'$M(K^+\pi^-\mu^+\mu^-)$'
             case Mass.bd_dtf_jpsi:
                 return r'$M_{DTF}^{J/\psi}(B^0)$'
             case Mass.bd_dtf_psi2:
                 return r'$M_{DTF}^{\psi(2S)}(B^0)$'
-            case Mass.bd_bcor:
-                return r'$M_{corr}(B^0)$'
+            case Mass.bd_bcor_ee:
+                return r'$M^{corr}(K^+\pi^-e^+e^-)$'
             case Mass.bd_bcor_smr:
-                return r'$M_{corr}^{smr}(B^0)$'
+                return r'$M^{corr,smr}(K^+\pi^-e^+e^-)$'
             case Mass.bd_kk:
-                return r'$M^{KK}(B^0)$'
+                return r'$M(K^+\pi^-e^+_{\to K^+}e^-_{\to K^-})$'
             case Mass.bd_pipi:
-                return r'$M^{\pi\pi}(B^0)$'
-            case _:
-                raise ValueError(f'Cannot determine latex for: {self}')
+                return r'$M(K^+\pi^-e^+_{\to \pi^+}e^-_{\to \pi^-})$'
     # ------------------------------
     @property
     def limits(self) -> tuple[float,float]:
@@ -240,18 +266,25 @@ class Mass(StrEnum):
         '''
         match self:
             # ------------
+            # Swap masses
+            # ------------
+            case Mass.swp_kmm_mkm | Mass.swp_kpimm_mpimk | Mass.swp_kpimm_kmmpi:
+                return 2600, 3300
+            # ------------
             # B+
             # ------------
-            case Mass.bp:
+            case Mass.bp_ee:
                 return 4600, 7000
+            case Mass.bp_mm:
+                return 5150, 5850
             case Mass.bp_dtf_jpsi:
                 return 5080, 5680
             case Mass.bp_dtf_psi2:
                 return 5150, 5850
-            case Mass.bp_bcor:
-                return Mass.bp.limits
+            case Mass.bp_bcor_ee:
+                return Mass.bp_ee.limits
             case Mass.bp_bcor_smr:
-                return Mass.bp.limits
+                return Mass.bp_ee.limits
             case Mass.bp_kk:
                 return 4800, 6500
             case Mass.bp_pipi:
@@ -259,24 +292,22 @@ class Mass(StrEnum):
             # ------------
             # B0
             # ------------
-            case Mass.bd:
+            case Mass.bd_ee:
                 return 4600, 7000
+            case Mass.bd_mm:
+                return 5150, 5850
             case Mass.bd_dtf_jpsi:
                 return 5080, 5680
             case Mass.bd_dtf_psi2:
                 return 5150, 5850
-            case Mass.bd_bcor:
-                return Mass.bd.limits
+            case Mass.bd_bcor_ee:
+                return Mass.bd_ee.limits
             case Mass.bd_bcor_smr:
-                return Mass.bd.limits
+                return Mass.bd_ee.limits
             case Mass.bd_kk:
                 return 4800, 6500
             case Mass.bd_pipi:
                 return Mass.bd_kk.limits
-            case Mass.swp_kmm_mkm:
-                return 2600, 3300
-            case _:
-                raise ValueError(f'Cannot determine mass range for: {self}')
 # ------------------------------
 class MassDef(StrEnum):
     '''Meant to represent way in which
@@ -299,26 +330,35 @@ class MassDef(StrEnum):
         ---------------
         Specific version of mass associated to both this MassDef and the passed trigger
         '''
-        if trigger.is_muon and self == MassDef.default and trigger.project == Project.rk:
-            return Mass.bp
+        is_default  = self == MassDef.default
+        is_brem     = self == MassDef.brem_corr
 
-        if trigger.is_muon and self == MassDef.default and trigger.project == Project.rkst:
-            return Mass.bd
+        is_muon     = trigger.is_muon
+        is_electron = trigger.is_electron
 
-        if trigger.is_muon:
+        is_rk       = trigger.project == Project.rk
+        is_rkst     = trigger.project == Project.rkst
+
+        if is_muon and is_default and is_rk:
+            return Mass.bp_mm
+
+        if is_muon and is_default and is_rkst:
+            return Mass.bd_mm
+
+        if is_muon:
             raise ValueError(f'Invalid trigger {trigger} for mass definition {self}')
 
-        if trigger.is_electron and self == MassDef.default and trigger.project == Project.rk:
-            return Mass.bp
+        if is_electron and is_default and is_rk:
+            return Mass.bp_ee
 
-        if trigger.is_electron and self == MassDef.default and trigger.project == Project.rkst:
-            return Mass.bd
+        if is_electron and is_default and is_rkst:
+            return Mass.bd_ee
 
-        if trigger.is_electron and self == MassDef.brem_corr and trigger.project == Project.rk:
-            return Mass.bp_bcor
+        if is_electron and is_brem and is_rk:
+            return Mass.bp_bcor_ee
 
-        if trigger.is_electron and self == MassDef.brem_corr and trigger.project == Project.rkst:
-            return Mass.bd_bcor
+        if is_electron and is_brem and is_rkst:
+            return Mass.bd_bcor_ee
 
         raise ValueError(f'Invalid trigger/mass definition combination: {trigger}/{self}')
 # -----------------------------------

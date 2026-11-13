@@ -1,0 +1,57 @@
+general:
+  size: [15, 10]
+
+saving:
+  plt_dir: toys/plots/rk_central
+
+correlation:
+  size     : [20, 15]
+  title    : Correlation matrix
+  annot    : true
+  fmt      : '.3f'
+  vmin     : -1.0
+  vmax     : +1.0
+  cmap     : Spectral
+  linewidth: 0.5
+  annot_kws:
+    size : 15
+  rotation :
+    x    : 45
+
+generated:
+  x     : -1
+  label : Generated
+  ls    : --
+  c     : red
+  lw    : 1
+
+pulls:
+  binning   : [-4, +4, 60]
+  yscale    : 'linear'
+  labels    : ['VAR Pull', 'Entries']
+  normalized: true
+
+plots:
+  rk_val:
+    binning: [1.7, 2.5, 60]
+    yscale: 'linear'
+    labels: ['$R_K$', 'Entries']
+  rk_unc:
+    binning: [3.25, 4.25, 60]
+    yscale: 'linear'
+    labels: ['$\delta(R_K)[\%]$', 'Entries']
+plugin:
+  pulls:
+    rk_pul: {}
+  errors:
+    rk_unc:
+      format : '{:.2f}'
+      symbol : '\delta'
+
+summary:
+  pulls:
+    - rk_pul
+  median:
+    - rk_unc
+    - rk_val
+  mean : []

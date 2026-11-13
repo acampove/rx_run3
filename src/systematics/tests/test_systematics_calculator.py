@@ -15,7 +15,6 @@ from dmu.stats     import Constraints
 from dmu.stats     import FitResult
 from dmu.testing   import get_nll
 from dmu.generic   import rxran
-from dmu.generic   import utilities as gut
 
 from fitter        import ToyConf
 from systematics   import SystematicsCalculator
@@ -70,7 +69,7 @@ def _get_nll_sim(nentries : int, alt : Literal['ee','mm','none']) -> tuple[zlos,
 def test_bootstrap(
     monkeypatch,
     tmp_path : Path,
-    ntoys    : int | None) -> None:
+    ntoys    : int) -> None:
     '''
     Parameters
     -------------
@@ -80,11 +79,10 @@ def test_bootstrap(
     monkeypatch.setenv('ANADIR', str(tmp_path))
     log.info('')
 
-    nll  = get_nll(kind='skde+b', suffix = '')
-    data = gut.load_data(package='fitter_data', fpath='tests/toys/toy_maker.yaml')
+    nll = get_nll(kind='skde+b', suffix = '')
+    cfg = ToyConf.from_package(package = 'fitter_data', loc = 'tests/toys/toy_maker.yaml')
     if ntoys is not None:
-        data['ntoys'] = ntoys
-    cfg  = ToyConf(**data)
+        cfg = cfg.model_copy(update = {'ntoys' : ntoys})
 
     minimizer = zfit.minimize.Minuit()
     res       = minimizer.minimize(loss = nll)
@@ -112,7 +110,7 @@ def test_bootstrap(
 def test_model_switch(
     monkeypatch,
     tmp_path : Path,
-    ntoys    : int | None) -> None:
+    ntoys    : int) -> None:
     '''
     Parameters
     -------------
@@ -138,11 +136,10 @@ def test_model_switch(
     res_alt.hesse(name = 'minuit_hesse', method = 'minuit_hesse')
     res_alt   = FitResult.from_zfit(res = res_alt)
 
-    data = gut.load_data(package='fitter_data', fpath='tests/toys/toy_maker.yaml')
+    cfg = ToyConf.from_package(package = 'fitter_data', loc = 'tests/toys/toy_maker.yaml')
     if ntoys is not None:
-        data['ntoys'] = ntoys
+        cfg = cfg.model_copy(update = {'ntoys' : ntoys})
 
-    cfg  = ToyConf(**data)
     scal = SystematicsCalculator(
         poi = 'nsig',
         nll = nll_nom,
@@ -162,7 +159,7 @@ def test_model_switch(
 def test_parameter_fixing(
     monkeypatch,
     tmp_path : Path,
-    ntoys    : int | None) -> None:
+    ntoys    : int) -> None:
     '''
     Test fixing nuisance parameters
 
@@ -175,12 +172,8 @@ def test_parameter_fixing(
     nll = get_nll(kind='s_alt+b', nentries = 10_000)
     cns = Constraints.none()
 
-    data      = gut.load_data(package='fitter_data', fpath='tests/toys/toy_maker.yaml')
-    if ntoys is not None:
-        data['rseed'] = 123
-        data['ntoys'] = ntoys
-
-    cfg       = ToyConf(**data)
+    cfg = ToyConf.from_package(package = 'fitter_data', loc = 'tests/toys/toy_maker.yaml')
+    cfg = cfg.model_copy(update = {'ntoys' : ntoys, 'rseed' : 123})
 
     minimizer = zfit.minimize.Minuit()
     res       = minimizer.minimize(loss = nll)
@@ -220,7 +213,7 @@ def test_parameter_fixing(
 def test_sim_model_switch(
     monkeypatch,
     tmp_path : Path,
-    ntoys    : int | None) -> None:
+    ntoys    : int) -> None:
     '''
     Switch models in simultaneous fit
 
@@ -235,11 +228,8 @@ def test_sim_model_switch(
     nll_alt_ee, res_alt_ee = _get_nll_sim(nentries = 6000, alt = 'ee'  )
     nll_alt_mm, res_alt_mm = _get_nll_sim(nentries = 6000, alt = 'mm'  )
 
-    data = gut.load_data(
-        package='fitter_data',
-        fpath  ='tests/toys/toy_maker.yaml')
-    data['ntoys'] = ntoys
-    cfg = ToyConf(**data)
+    cfg = ToyConf.from_package(package = 'fitter_data', loc = 'tests/toys/toy_maker.yaml')
+    cfg = cfg.model_copy(update = {'ntoys' : ntoys})
 
     cns  = Constraints.none()
     scal = SystematicsCalculator(

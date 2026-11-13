@@ -26,6 +26,7 @@ log=LogStore.add_logger('hqm:prec_maker')
 
 _FFT_NPT         : Final[int]       = 2000
 _DATA_SAMPLE     : Final[Component] = Component.data_24
+_CHANNEL         : Final[Channel]   = Channel.ee  # All this code will run for the electron channel
 _MISSING_BLOCKS  : Final[set[int]]  = {4,3,2,1}   # blocks for which muon mass does not go all the way to 3.5 GeV
 _PATCHING_BLOCK  : Final[int]       = 5           # will use this block instead of missing blocks
 _PREC_MASS       : Final[int]       = 5180        # Below this mass, everything in the muon channel is part-reco
@@ -70,7 +71,8 @@ class PrecMaker:
         bins    = bin_obj.from_str(binning)
         block   = bins.block
         qsq     = self.__cfg.source
-        mass    = Mass.raw_from_project(project = self.__proj)
+        trig    = Trigger.get_main_trigger(project = self.__proj, channel = _CHANNEL)
+        mass    = Mass.raw_from_trigger(trigger = trig)
 
         sel         = bins.selection
         sel['q2'  ] = f'(q2 > {qsq.lower_bound}) & (q2 < {qsq.upper_bound})'
@@ -118,7 +120,7 @@ class PrecMaker:
             obj = DataStore(trig= trig, comp = _DATA_SAMPLE)
             obj.save_selection(path = out_dir / 'muon_selection.json')
 
-        arr_raw, _ = obj.get_array(mass = Mass.bp_bcor)
+        arr_raw, _ = obj.get_array(mass = Mass.bp_bcor_ee)
 
         return arr_raw
     # -------------------------

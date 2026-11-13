@@ -163,7 +163,7 @@ class CCbarRatioCalculator:
             return self.__get_toy_data(qsq = qsq)
 
         trigger = Trigger.get_main_trigger(project = self._project, channel = _TARGET_CHANNEL)
-        mass    = Mass.raw_from_project(project = self._project)
+        mass    = Mass.raw_from_trigger(trigger = trigger)
         qsq_cut = f'({_QSQ_NAME} > {qsq.lower_bound}) & ({_QSQ_NAME} < {qsq.upper_bound})'
 
         with DataStore.selection(sel = {Cuts.q2 : qsq_cut}, update = True):

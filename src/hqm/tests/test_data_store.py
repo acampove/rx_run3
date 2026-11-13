@@ -23,7 +23,7 @@ from dmu               import LogStore
 type NpFltArray = npt.NDArray[numpy.float64]
 
 log=LogStore.add_logger('hqm:test_data_store')
-_BMASS   : Final[Mass ] = Mass.bp_bcor
+_BMASS   : Final[Mass ] = Mass.bp_bcor_ee
 _SMR_VAL : Final[float] = 5280
 # ----------------------
 class TestQ2SmearCorrector:
@@ -93,7 +93,7 @@ def test_data_retrieval(
     with DataStore.selection(sel = {Cuts.block : 'true'}, update = False):
         obj = DataStore(comp= comp, trig= Trigger.rk_ee_os)
 
-    arr_raw     , _   = obj.get_array(mass = Mass.bp_bcor)
+    arr_raw     , _   = obj.get_array(mass = Mass.bp_bcor_ee)
     arr_dtf_jpsi, _   = obj.get_array(mass = Mass.bp_dtf_jpsi)
     arr_dtf_psi2, wgt = obj.get_array(mass = Mass.bp_dtf_psi2)
 
@@ -129,7 +129,7 @@ def test_data_load(monkeypatch, tmp_path : Path):
     with DataStore.selection(sel = {}, update = False):
         obj = DataStore(trig= trig, comp= comp)
 
-    arr_raw, arr_wgt = obj.get_array(mass = Mass.bp_bcor)
+    arr_raw, arr_wgt = obj.get_array(mass = Mass.bp_bcor_ee)
 
     assert len(arr_raw) == SIZE
     assert len(arr_wgt) == SIZE
@@ -156,7 +156,7 @@ def test_new_selection(monkeypatch, tmp_path : Path):
     with DataStore.selection(sel = sel, update = False):
         obj = DataStore(trig= trig, comp= comp)
 
-    arr_raw, arr_wgt = obj.get_array(mass = Mass.bp_bcor)
+    arr_raw, arr_wgt = obj.get_array(mass = Mass.bp_bcor_ee)
     selection_path   = tmp_path / 'selection.json'
     obj.save_selection(path = selection_path)
 
@@ -194,7 +194,7 @@ def test_update_selection(
     with DataStore.selection(sel = sel, update = True):
         obj = DataStore(trig= trig, comp= comp)
 
-    arr_raw, arr_wgt = obj.get_array(mass = Mass.bp_bcor)
+    arr_raw, arr_wgt = obj.get_array(mass = Mass.bp_bcor_ee)
     selection_path   = tmp_path / 'selection.json'
     obj.save_selection(path = selection_path)
 
@@ -223,7 +223,7 @@ def test_binning_selection(monkeypatch, tmp_path : Path):
     with DataStore.selection(sel = sel, update = False):
         obj = DataStore(trig= trig, comp= comp)
 
-    arr_raw, arr_wgt = obj.get_array(mass = Mass.bp_bcor)
+    arr_raw, arr_wgt = obj.get_array(mass = Mass.bp_bcor_ee)
     selection_path   = tmp_path / 'selection.json'
     obj.save_selection(path = selection_path)
 
@@ -259,7 +259,7 @@ def test_merge(monkeypatch, tmp_path : Path):
             trig        = trig,
             comp        = comp)
 
-    arr_raw, arr_wgt = obj.get_array(mass = Mass.bp_bcor)
+    arr_raw, arr_wgt = obj.get_array(mass = Mass.bp_bcor_ee)
     selection_path   = tmp_path / 'selection.json'
     sel = obj.save_selection(path = selection_path)
 

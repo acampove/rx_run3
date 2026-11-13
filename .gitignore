@@ -180,4 +180,6 @@ poetry.toml
 .pixi/*
 !.pixi/config.toml
 
-.*.json
+*.json
+*.bin
+*.html

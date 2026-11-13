@@ -10,6 +10,7 @@ import pandas     as pnd
 
 from dmu         import LogLevels, LogStore
 from dmu.generic import rxran
+from dmu.generic import Serializable
 from dmu.stats   import minimizers, zfit
 from dmu.stats   import tf_config
 from dmu.stats   import GofCalculator
@@ -34,7 +35,7 @@ type zres = zfit.result.FitResult
 _COLUMNS : Final[list[str]] = ['Parameter', 'Value', 'Error', 'Gen', 'Toy', 'GOF', 'Valid', 'Hash']
 '''Columns needed in dataframe holding toys information'''
 # ----------------------
-class ToyConf(BaseModel, frozen = True, strict = True, extra = 'forbid'):
+class ToyConf(BaseModel, Serializable, frozen = True, strict = True, extra = 'forbid'):
     '''
     Class meant to configure how toys are generated
     '''

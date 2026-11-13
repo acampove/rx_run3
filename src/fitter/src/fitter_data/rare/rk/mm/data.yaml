@@ -20,17 +20,17 @@ selection        :
   high   : {}
 observable:
   low:
-    mass : bp
+    mass : bp_mm
     range:
       - 5150
       - 5850
   central:
-    mass : bp
+    mass : bp_mm
     range:
       - 5150
       - 5850
   high:
-    mass : bp
+    mass : bp_mm
     range:
       - 5150
       - 5850

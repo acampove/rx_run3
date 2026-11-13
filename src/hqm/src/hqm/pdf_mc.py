@@ -435,7 +435,7 @@ class PdfBuilder:
             trig = self.__trig,
             qsq  = self.__qsq )
 
-        mass   = Mass.raw_from_project(project = self.__trig.project)
+        mass   = Mass.raw_from_trigger(trigger = self.__trig)
         obs    = zfit.Space(mass, limits = cfg_par.rn)
         data   = self._get_data(obs = obs, mass = mass)
         models = None if use_kde else self.__cfg.mod_cfg.get_model(nentries = data.num_entries)

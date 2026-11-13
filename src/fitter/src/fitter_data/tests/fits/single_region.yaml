@@ -7,7 +7,7 @@ yields    :
     max : 100000
 observable:
   low:
-    mass : bp
+    mass : bp_ee
     range:
       - 4500
       - 7000

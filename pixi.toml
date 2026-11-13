@@ -47,7 +47,6 @@ numpy                          = '*'
 omegaconf                      = '*'
 optuna                         = '*'
 pandas                         = '*'
-pandas-stubs                   = '*'
 particle                       = '*'
 pidcalib2                      = '*'
 pyarrow                        = '*'
@@ -64,18 +63,13 @@ sigal                          = '*'
 snakemake                      = '*'
 snakemake-executor-plugin-ihep = '*'
 snakemake-logger-plugin-flowo  = '*'
-scipy-stubs                    = '*'
 tensorflow-datasets            = '*'
 tensorflow-graphics            = '*'
 tensorflow-metadata            = '*'
 tensorflow-probability         = '*'
-types-colorama                 = ">=0.4.15.20260508,<0.5"
-types-tabulate                 = ">=0.10.0.20261006,<0.11"
-types-tensorflow               = '*'
 texttable                      = '*'
 tf-keras                       = '*'
 tqdm                           = '*'
-types-tqdm                     = ">=4.70.0.20260906,<5"
 typer                          = '*'
 tyro                           = ">=1.0.16,<2"
 uproot                         = '*'
@@ -101,8 +95,6 @@ hqm              = { path = "./src/hqm",              editable = true }
 ecal_calibration = { path = "./src/ecal_calibration", editable = true }
 fitter           = { path = "./src/fitter",           editable = true }
 post_ap          = { path = "./src/post_ap",          editable = true }
-root_stubs       = { path = "./src/root_stubs",       editable = true }
-gvar-stubs       = { path = "./src/gvar-stubs",       editable = true }
 rx_classifier    = { path = "./src/rx_classifier",    editable = true }
 rx_common        = { path = "./src/rx_common",        editable = true }
 rx_data          = { path = "./src/rx_data",          editable = true }
@@ -114,27 +106,40 @@ rx_plots         = { path = "./src/rx_plots",         editable = true }
 rx_q2            = { path = "./src/rx_q2",            editable = true }
 rx_selection     = { path = "./src/rx_selection",     editable = true }
 rx_web           = { path = "./src/rx_web",           editable = true }
-vector_stubs     = { path = "./src/vector_stubs",     editable = true }
-zfit-stubs       = { path = "./src/zfit-stubs",       editable = true }
 systematics      = { path = "./src/systematics",      editable = true }
 
+[feature.dev.pypi-dependencies]
+vector_stubs     = { path = "./src/vector_stubs",     editable = true }
+zfit-stubs       = { path = "./src/zfit-stubs",       editable = true }
+root_stubs       = { path = "./src/root_stubs",       editable = true }
+gvar-stubs       = { path = "./src/gvar-stubs",       editable = true }
+pandas-stubs     = '*'
+scipy-stubs      = '*'
+types-seaborn    = ">=0.13.2.20240417,<0.14"
+types-colorama   = ">=0.4.15.20260508,<0.5"
+types-tabulate   = ">=0.10.0.20261006,<0.11"
+types-tensorflow = '*'
+types-tqdm       = ">=4.70.0.20260906,<5"
+
 [feature.dev.dependencies]
-pip         = '*'
-pv          = ">=1.12.0,<2"
-podman      = ">=5.8.3,<6"
-pre-commit  = '>=4.7.0,<5'
-btop        = '*'
-chafa       = '*'
-eza         = '*'
-fzf         = '==0.67.0'
-nvim        = '==0.11.0'
-tmux        = '==3.7_'
-yazi        = '==26.5.6'
-zoxide      = '*'
-lazygit     = ">=0.66.2,<0.67"
-ripgrep     = ">=15.2.0,<16"
-git-delta   = ">=0.20.1,<0.21"
-tig         = ">=2.6.1,<3"
+pip              = '*'
+pv               = ">=1.12.0,<2"
+podman           = ">=5.8.3,<6"
+memray           = ">=1.20.0,<2"
+pre-commit       = '>=4.7.0,<5'
+btop             = '*'
+chafa            = '*'
+eza              = '*'
+fzf              = '==0.67.0'
+nvim             = '==0.11.0'
+tmux             = '==3.7_'
+yazi             = '==26.5.6'
+zoxide           = '*'
+lazygit          = ">=0.66.2,<0.67"
+ripgrep          = ">=15.2.0,<16"
+git-delta        = ">=0.20.1,<0.21"
+tig              = ">=2.6.1,<3"
+duckdb-cli       = ">=2.0.0,<3"
 
 [feature.image_test.tasks]
 build-image = 'podman build --network=host -t rx_run3 -f Dockerfile .'

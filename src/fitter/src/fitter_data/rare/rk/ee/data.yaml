@@ -78,17 +78,17 @@ selection        :
   high   : {}
 observable:
   low:
-    mass : bp_bcor
+    mass : bp_bcor_ee
     range:
       - 4600
       - 7000
   central:
-    mass : bp_bcor
+    mass : bp_bcor_ee
     range:
       - 4600
       - 7000
   high:
-    mass : bp_bcor
+    mass : bp_bcor_ee
     range:
       - 4600
       - 7000

@@ -388,7 +388,7 @@ class NonParametricConf(ComponentConf, frozen = True):
             raise ValueError('Observable configuration not set')
 
         obs = zfit.Space(
-            obs   = 'Mass',
+            obs   = self.cfg_obs.mass.latex,
             label = self.cfg_obs.mass,
             limits= self.events_range)
 

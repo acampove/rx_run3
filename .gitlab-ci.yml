@@ -7,9 +7,23 @@ stages:
 environment:
   stage: build
   image: registry.cern.ch/quay.io/buildah/stable
+  variables:
+    FQ_IMAGE_NAME          : "$CI_REGISTRY_IMAGE/test-vfs"
+    BUILDAH_FORMAT         : docker
+    BUILDAH_ISOLATION      : chroot
+    STORAGE_DRIVER         : vfs
+    CONTAINERS_STORAGE_CONF: /tmp/storage.conf
+    CONTAINER_STORAGE      : /tmp/containers
   before_script:
-    - sed -i 's/^driver = .*/driver = "vfs"/' /etc/containers/storage.conf
-    - echo "$CI_REGISTRY_PASSWORD" | buildah login -u "$CI_REGISTRY_USER" --password-stdin $CI_REGISTRY
+    - mkdir -p "${CONTAINER_STORAGE}/run" "${CONTAINER_STORAGE}/storage"
+    - |
+      printf '%s\n' \
+        '[storage]' \
+        'driver = "vfs"' \
+        "runroot = \"${CONTAINER_STORAGE}/run\"" \
+        "graphroot = \"${CONTAINER_STORAGE}/storage\"" \
+        > "$CONTAINERS_STORAGE_CONF"
+    - echo "$CI_REGISTRY_PASSWORD" | buildah login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
   script:
     - >-
       buildah      bud --layers

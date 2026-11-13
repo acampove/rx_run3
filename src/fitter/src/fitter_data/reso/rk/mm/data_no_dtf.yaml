@@ -6,7 +6,7 @@ selection     :
   jpsi : {}
 observable:
   jpsi:
-    mass : bp
+    mass : bp_mm
     range:
       - 5000
       - 6500
