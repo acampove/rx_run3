@@ -266,6 +266,11 @@ class Mass(StrEnum):
         '''
         match self:
             # ------------
+            # Swap masses
+            # ------------
+            case Mass.swp_kmm_mkm | Mass.swp_kpimm_mpimk | Mass.swp_kpimm_kmmpi:
+                return 2600, 3300
+            # ------------
             # B+
             # ------------
             case Mass.bp_ee:
@@ -303,10 +308,6 @@ class Mass(StrEnum):
                 return 4800, 6500
             case Mass.bd_pipi:
                 return Mass.bd_kk.limits
-            case Mass.swp_kmm_mkm:
-                return 2600, 3300
-            case _:
-                raise ValueError(f'Cannot determine mass range for: {self}')
 # ------------------------------
 class MassDef(StrEnum):
     '''Meant to represent way in which
