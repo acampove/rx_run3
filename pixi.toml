@@ -148,8 +148,8 @@ test-ml     = { cmd = "podman run --rm localhost/rx_run3 sh -c 'cd /workspace &&
 test-com    = { cmd = "podman run --rm localhost/rx_run3 sh -c 'cd /workspace && pixi run --as-is -e ci-cd test-com'" , depends-on = ['build-image'] }
 
 [feature.test.tasks]
+test-dmu    = 'pytest src/dmu/tests --ignore=src/dmu/tests/stats'
 test-sel    = 'pytest src/rx_selection/tests/test_selection.py src/rx_selection/tests/test_registry.py'
-test-ml     = 'pytest src/dmu/tests/ml'
 test-com    = 'pytest src/rx_common'
 
 [environments]
