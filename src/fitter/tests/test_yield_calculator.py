@@ -7,7 +7,7 @@ from dmu        import LogStore
 from pathlib    import Path
 from fitter     import YieldCalculator
 
-log=LogStore.add_logger('fitter:test_yield')
+log=LogStore.add_logger('fitter:test_yield_calculator')
 # -------------------------------------------
 def test_calculator(tmp_path : Path):
     '''
