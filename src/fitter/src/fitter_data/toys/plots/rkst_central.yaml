@@ -40,9 +40,39 @@ plots:
     binning: [6.0, 10.25, 60]
     yscale: 'linear'
     labels: ['$\delta(R_{K^*})[\%]$', 'Entries']
+  yld_bdkstkpiee_rkst_brem_x12_val:
+    binning: [300, 850, 60]
+    yscale: 'linear'
+    labels: ['$N_{B_d \to K^* e^+ e^-}^{R_{K^*}}$', 'Entries']
+  yld_comb_rkst_brem_x12_val:
+    binning: [200, 1250, 60]
+    yscale: 'linear'
+    labels: ['$N_{\text{comb}, ee}^{R_{K^*}}$', 'Entries']
+  ap_hypexp_comb_brem_x12_rkst_ee_1_val:
+    binning: [-0.002, 0.004, 60]
+    yscale: 'linear'
+    labels: ['$\alpha_{\text{comb}, ee}$', 'Entries']
+  bt_hypexp_comb_brem_x12_rkst_ee_1_val:
+    binning: [0.002, 0.0029, 60]
+    yscale: 'linear'
+    labels: ['$\beta_{\text{comb}, ee}$', 'Entries']
+  c_exp_comb_brem_xx0_rkst_mm_1_val:
+    binning: [-0.006, -0.0018, 60]
+    yscale: 'linear'
+    labels: ['$c_{\text{comb}, \mu\mu}$', 'Entries']
+  yld_comb_rkst_brem_xx0_val:
+    binning: [100, 240, 60]
+    yscale: 'linear'
+    labels: ['$N_{\text{comb}, \mu\mu}^{R_{K^*}}$', 'Entries']
 plugin:
   pulls:
     rkst_pul: {}
+    yld_comb_rkst_brem_xx0_pul: {}
+    yld_bdkstkpiee_rkst_brem_x12_pul: {}
+    yld_comb_rkst_brem_x12_pul: {}
+    ap_hypexp_comb_brem_x12_rkst_ee_1_pul: {}
+    bt_hypexp_comb_brem_x12_rkst_ee_1_pul: {}
+    c_exp_comb_brem_xx0_rkst_mm_1_pul: {}
   errors:
     rkst_unc:
       format : '{:.2f}'
@@ -51,7 +81,19 @@ plugin:
 summary:
   pulls:
     - rkst_pul
+    - yld_comb_rkst_brem_xx0_pul
+    - yld_bdkstkpiee_rkst_brem_x12_pul
+    - yld_comb_rkst_brem_x12_pul
+    - ap_hypexp_comb_brem_x12_rkst_ee_1_pul
+    - bt_hypexp_comb_brem_x12_rkst_ee_1_pul
+    - c_exp_comb_brem_xx0_rkst_mm_1_pul
   median:
     - rkst_unc
     - rkst_val
+    - yld_comb_rkst_brem_xx0_val
+    - yld_bdkstkpiee_rkst_brem_x12_val
+    - yld_comb_rkst_brem_x12_val
+    - ap_hypexp_comb_brem_x12_rkst_ee_1_val
+    - bt_hypexp_comb_brem_x12_rkst_ee_1_val
+    - c_exp_comb_brem_xx0_rkst_mm_1_val
   mean : []
