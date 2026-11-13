@@ -19,6 +19,7 @@ This skill documents the procedure to add new variables (yields, scales, and com
    - Yields for $ee$ vs $\mu\mu$: `$N_{\text{comb}, ee}^{R_K}$`, `$N_{\text{comb}, \mu\mu}^{R_K}$`, etc.
    - Scales: `$s_{\text{decay latex}}$` using component definitions.
    - Combinatorial background parameters: `$\alpha_{\text{comb}, ee}$`, `$\beta_{\text{comb}, ee}$`, `$c_{\text{comb}, \mu\mu}$`.
+   - The latex describing different components lives in `components.py`
 
 4. **Update `rk_central.yaml`:**
    - Under `plots`: Add `{param}_val` with `binning`, `yscale: 'linear'`, and `labels`.
