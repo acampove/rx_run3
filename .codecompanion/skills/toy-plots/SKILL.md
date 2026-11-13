@@ -1,3 +1,8 @@
+---
+name       : toy plot configs 
+description: Skill controlling how to build configuration files for plotting toys 
+---
+
 # Skill: Adding Fit Parameter Plots to rk_central.yaml
 
 This skill documents the procedure to add new variables (yields, scales, and combinatorial background parameters) from a fit `result.json` into the toys plotting configuration file `src/fitter/src/fitter_data/toys/plots/rk_central.yaml`.
