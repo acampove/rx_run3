@@ -10,12 +10,16 @@ NTOYS    = config['ntoys']
 PROJECTS = config['projects']
 Q2BINS   = config['q2bins']
 SYST     = config['systematics']
-outputs  = [ f'{ANADIR}/systematics/{proj}_{syst}/{proj}_{q2bin}_{ijob:03d}.parquet' for ijob in range(NJOBS) for q2bin in Q2BINS for proj in PROJECTS for syst in SYST ]
+outputs  = [ f'{ANADIR}/systematics/{proj}_{syst}/{q2bin}_{ijob:03d}.parquet' for ijob in range(NJOBS) for q2bin in Q2BINS for proj in PROJECTS for syst in SYST ]
 
 rule all:
     input : outputs
 rule toys:
-    output : f'{ANADIR}/systematics/{{proj}}_{{syst}}/{{proj}}_{{syst}}_{{q2bin}}_{{ijob}}.parquet'
+    output : f'{ANADIR}/systematics/{{proj}}_{{syst}}/{{q2bin}}_{{ijob}}.parquet'
+    wildcard_constraints:
+        proj = '|'.join(PROJECTS),
+        syst = '|'.join(SYST),
+        q2bin= '|'.join(Q2BINS),
     log:
         prc = f'{LOGDIR}/{{proj}}_{{q2bin}}_{{ijob}}_{{syst}}.prc',
         err = f'{LOGDIR}/{{proj}}_{{q2bin}}_{{ijob}}_{{syst}}.err',
