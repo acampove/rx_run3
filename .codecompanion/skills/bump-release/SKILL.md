@@ -20,7 +20,38 @@ Use the @{run_command} tool to do a release bump for the main project and the pa
    - only fixes, chores, docs, refactors -> patch
    - before 1.0.0: breaking changes bump minor, everything else bumps patch
    The main project takes the highest bump among its packages and its own commits.
-6. Show a table with one row per package and the main project: current version, proposed version, and one sentence explaining why.
+6. Stop and wait for my confirmation. Do not edit files, commit, tag, or push anything yet. When I ask you to execute 
+the changes:
+
+- Bump the versions
+- Show me a concise plain-text tag message, show me something like:
+
+```text
+3.3.0
+
+Version bumps:
+- cal-rx-run3    : 3.2.0 -> 3.3.0
+- dmu            : 0.3.5 -> 0.3.6
+- fitter         : 0.0.1 -> 0.0.2
+- hqm            : 0.0.1 -> 0.0.2
+- root_stubs     : 0.0.1 -> 0.0.2
+- rx_classifier  : 0.0.2 -> 0.0.3
+- rx_common      : 0.0.7 -> 0.0.8
+- rx_data        : 0.0.0 -> 0.0.1
+- rx_efficiencies: 0.0.1 -> 0.0.2
+- rx_plots       : 0.0.0 -> 0.0.1
+- rx_selection   : 0.1.9 -> 0.1.10
+- systematics    : 0.0.1 -> 0.0.2
+
+Summary of changes:
+- Workflows & tooling: Add Snakemake workflows for toys, NLLs, and systematic toys; add toy-plotting and bump-version skills; add froot, tyro, memray, duckdb-cli, and container tasks; expand CI/CD and pyrefly hooks.
+- dmu: Add GPU checks, ConstraintMode context handling, parameter equality, and froot; fix save_nll path priority, 1D constraint merging, and FitResult ordering/serialization.
+- fitter & hqm: Add toy-fit plotter, systematics/per-project toy CLI entries, tyro CLI flags for q2/mass/constraints, composite-block constraints, and high-q2 muon control-region fits; rename observable name to mass and update channel-dependent configs.
+- rx_common: Add QsqDef, MassDef, composite Block helpers, and MisID/mass definitions for muon track swaps; refactor Mass enum per channel.
+- rx_data & rx_selection: Save MCDT trees, add max_size limiting and lowercase PID variables; add q2-override context manager, public save_cutflow, and tyro CLI for jmanager_ihep; fix ROOT Filter and sample-emulator bugs.
+- systematics & others: Parameterize toy output names in SystematicsCalculator; update cleanup cutflow configs, acceptance type annotations, and ROOT Display stub.
+
+```
 7. Write release notes, one section per package plus one for the main project:
    - Heading: `### <package> <new version>`. Skip packages with no changes.
    - Use these groups, in this order, and omit empty ones: Breaking changes, Features, Fixes, Other.
@@ -34,32 +65,8 @@ Use the @{run_command} tool to do a release bump for the main project and the pa
    - Skip commits that only change formatting, linting, typos or comments.
    - If a commit touched several packages, list it under each one.
    - If a commit message is too vague to describe, list it as "Unclear: <hash> <message>" so I can decide.
-8. Make a summary table with two columns, project and release change, skill unchanged projects, e.g.
 
-
-| Project | Old -> New |
-| :--- | :--- |
-| `cal-rx-run3` | `3.2.0` -> `3.3.0` |
-| `dmu` | `0.3.5` -> `0.3.6` |
-| `fitter` | `0.0.1` -> `0.0.2` |
-| `hqm` | `0.0.1` -> `0.0.2` |
-| `root_stubs` | `0.0.1` -> `0.0.2` |
-| `rx_classifier` | `0.0.2` -> `0.0.3` |
-| `rx_common` | `0.0.7` -> `0.0.8` |
-| `rx_data` | `0.0.0` -> `0.0.1` |
-| `rx_efficiencies` | `0.0.1` -> `0.0.2` |
-| `rx_plots` | `0.0.0` -> `0.0.1` |
-| `rx_selection` | `0.1.9` -> `0.1.10` |
-| `systematics` | `0.0.1` -> `0.0.2` |
-
-
-9. Stop and wait for my confirmation. Do not edit files, commit, tag, or push anything yet.
-10. When I ask you to execute the changes:
-
-- Bump the versions
-- Create a new tag with the description and the summary table
-
-11. DO NOT commit or stage anything. I will do the review in GIT myself.
+and DO NOT commit or stage anything. I will do the review in GIT myself.
 
 # On permissions
 
