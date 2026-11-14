@@ -59,6 +59,8 @@ Use the @{run_command} tool to do a release bump for the main project and the pa
 - Bump the versions
 - Create a new tag with the description and the summary table
 
+11. DO NOT commit or stage anything. I will do the review in GIT myself.
+
 # On permissions
 
 - Do not ask permissions to run `git show --stat`
