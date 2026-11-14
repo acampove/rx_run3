@@ -34,8 +34,30 @@ Use the @{run_command} tool to do a release bump for the main project and the pa
    - Skip commits that only change formatting, linting, typos or comments.
    - If a commit touched several packages, list it under each one.
    - If a commit message is too vague to describe, list it as "Unclear: <hash> <message>" so I can decide.
-8. Stop and wait for my confirmation. Do not edit files, commit, tag, or push anything yet.
+8. Make a summary table with two columns, project and release change, skill unchanged projects, e.g.
 
+
+| Project | Old -> New |
+| :--- | :--- |
+| `cal-rx-run3` | `3.2.0` -> `3.3.0` |
+| `dmu` | `0.3.5` -> `0.3.6` |
+| `fitter` | `0.0.1` -> `0.0.2` |
+| `hqm` | `0.0.1` -> `0.0.2` |
+| `root_stubs` | `0.0.1` -> `0.0.2` |
+| `rx_classifier` | `0.0.2` -> `0.0.3` |
+| `rx_common` | `0.0.7` -> `0.0.8` |
+| `rx_data` | `0.0.0` -> `0.0.1` |
+| `rx_efficiencies` | `0.0.1` -> `0.0.2` |
+| `rx_plots` | `0.0.0` -> `0.0.1` |
+| `rx_selection` | `0.1.9` -> `0.1.10` |
+| `systematics` | `0.0.1` -> `0.0.2` |
+
+
+9. Stop and wait for my confirmation. Do not edit files, commit, tag, or push anything yet.
+10. When I ask you to execute the changes:
+
+- Bump the versions
+- Create a new tag with the description and the summary table
 
 # On permissions
 
