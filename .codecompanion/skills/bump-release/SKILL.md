@@ -35,3 +35,9 @@ Use the @{run_command} tool to do a release bump for the main project and the pa
    - If a commit touched several packages, list it under each one.
    - If a commit message is too vague to describe, list it as "Unclear: <hash> <message>" so I can decide.
 8. Stop and wait for my confirmation. Do not edit files, commit, tag, or push anything yet.
+
+
+# On permissions
+
+- Do not ask permissions to run `git show --stat`
+
