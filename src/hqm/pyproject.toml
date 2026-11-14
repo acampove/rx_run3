@@ -4,7 +4,7 @@ build-backend = 'setuptools.build_meta'
 
 [project]
 name         = 'hqm'
-version      = '0.0.1'
+version      = '0.0.2'
 description  = 'Used to build fitting model for high-q2 bin'
 
 [tool.setuptools]

@@ -1,6 +1,6 @@
 [project]
 name            = "rx_selection"
-version         = "0.1.9"
+version         = "0.1.10"
 description     = "Project used to apply selection to ntuples used for RX measurements filtered and skimmed by post_ap project"
 readme          = "README.md"
 

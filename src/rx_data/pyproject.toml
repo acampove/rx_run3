@@ -1,7 +1,7 @@
 [project]
 name            = "rx_data"
 description     = "Project with lists of LFNs and utilities needed to download filtered ntuples"
-version         = "0.0.0"
+version         = "0.0.1"
 readme          = "README.md"
 
 [project.scripts]

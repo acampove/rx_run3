@@ -1,6 +1,6 @@
 [project]
 name            = "systematics"
-version         = "0.0.1"
+version         = "0.0.2"
 description     = "Project used to calculate systematics for LFU type of measurements"
 readme          = "README.md"
 
