@@ -100,7 +100,8 @@ plugin:
       symbol: 'R_K'
 
 summary:
-  pulls :
+  parameters:
+    - rk_val
     - rk_pul
     - yld_comb_rk_brem_xx0_pul
     - yld_bpkpee_rk_brem_x12_pul
@@ -110,15 +111,8 @@ summary:
     - ap_hypexp_comb_brem_x12_rk_ee_1_pul
     - bt_hypexp_comb_brem_x12_rk_ee_1_pul
     - c_exp_comb_brem_xx0_rk_mm_1_pul
-  median:
-    - rk_unc
-    - rk_val
-    - yld_comb_rk_brem_xx0_val
-    - yld_bpkpee_rk_brem_x12_val
-    - yld_comb_rk_brem_x12_val
-    - s_bdkstkpiee_brem_x12_val
-    - s_bpkstkpiee_brem_x12_val
-    - ap_hypexp_comb_brem_x12_rk_ee_1_val
-    - bt_hypexp_comb_brem_x12_rk_ee_1_val
-    - c_exp_comb_brem_xx0_rk_mm_1_val
-  mean  : []
+  quantities:
+    - median
+    - mean
+    - pull
+    - generated

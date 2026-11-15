@@ -88,7 +88,8 @@ plugin:
       symbol: 'R_{K^*}'
 
 summary:
-  pulls :
+  parameters:
+    - rkst_val
     - rkst_pul
     - yld_comb_rkst_brem_xx0_pul
     - yld_bdkstkpiee_rkst_brem_x12_pul
@@ -96,13 +97,8 @@ summary:
     - ap_hypexp_comb_brem_x12_rkst_ee_1_pul
     - bt_hypexp_comb_brem_x12_rkst_ee_1_pul
     - c_exp_comb_brem_xx0_rkst_mm_1_pul
-  median:
-    - rkst_unc
-    - rkst_val
-    - yld_comb_rkst_brem_xx0_val
-    - yld_bdkstkpiee_rkst_brem_x12_val
-    - yld_comb_rkst_brem_x12_val
-    - ap_hypexp_comb_brem_x12_rkst_ee_1_val
-    - bt_hypexp_comb_brem_x12_rkst_ee_1_val
-    - c_exp_comb_brem_xx0_rkst_mm_1_val
-  mean  : []
+  quantities:
+    - median
+    - mean
+    - pull
+    - generated

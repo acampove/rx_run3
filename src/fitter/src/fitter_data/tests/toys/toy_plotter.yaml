@@ -80,10 +80,15 @@ plugin:
       mean : Validity rate={:.1%}
 
 summary:
-  median :
+  parameters:
+    - a_val
     - a_unc
-    - b_unc
-  mean :
-    - Valid
-  pulls:
     - a_pul
+    - b_val
+    - b_unc
+    - b_pul
+  quantities:
+    - median
+    - mean
+    - pull
+    - generated
