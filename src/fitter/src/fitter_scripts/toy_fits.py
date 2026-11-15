@@ -6,7 +6,6 @@ import os
 import pandas as pnd
 
 from pathlib   import Path
-from rx_common import Project
 from rx_common import Qsq
 from fitter    import Systematic
 from dmu       import LogStore
@@ -37,8 +36,7 @@ def _df_from_path(path : Path, offset : int) -> tuple[pnd.DataFrame, int]:
 def load_toys_df(
     missing_ok : bool,
     syst       : Systematic,
-    q2bin      : Qsq,
-    project    : Project) -> pnd.DataFrame:
+    q2bin      : Qsq) -> pnd.DataFrame:
     '''
     Load parameter information associated with toy fits into a DataFrame.
 
@@ -48,8 +46,6 @@ def load_toys_df(
         Systematic variation associated with the toy fits.
     q2bin : Qsq
         $q^2$ bin for the analysis.
-    project : Project
-        Project identifier.
     missing_ok: bool
         If true will not raise on dataframes with missing toys
 
@@ -69,7 +65,7 @@ def load_toys_df(
     '''
     ana_dir = Path(os.environ['ANADIR'])
     toy_dir = ana_dir / f'systematics/{syst}'
-    path_gen= toy_dir.glob(f'{project}_{q2bin}_*.parquet')
+    path_gen= toy_dir.glob(f'{q2bin}_*.parquet')
     paths   = sorted(path_gen)
 
     if not paths:
