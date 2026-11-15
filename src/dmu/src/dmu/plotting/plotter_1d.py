@@ -60,6 +60,10 @@ class Plotter1D(Plotter):
             try:
                 data[category] = rdf.AsNumpy(variables)
             except Exception as exc:
+                columns = rdf.GetColumnNames()
+                for column in columns:
+                    log.error(column)
+
                 raise MissingVariable(f'At least one variable missing from: {variables}') from exc
 
         # Swap keys, inner is variable, outer is category
