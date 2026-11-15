@@ -111,7 +111,7 @@ class ModelSystematics(RootModel[dict[Systematic,tuple[str,str]]], frozen = True
         Dictionary mapping paths to config files that need to
         be replaced to perform variation
         '''
-        if syst == Systematic.nominal:
+        if syst.is_nominal:
             return {}
 
         replacements : dict[str,str] = dict()

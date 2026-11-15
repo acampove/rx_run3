@@ -136,8 +136,11 @@ class Systematic(StrEnum):
     '''
     Enum meant to represent systematics
     '''
-    nominal   = auto()
-    '''Nominal model'''
+    rkst_nominal= auto()
+    '''Nominal model for rkst'''
+
+    rk_nominal= auto()
+    '''Nominal model for rk'''
 
     rk_mm_sig = auto()
     '''
@@ -186,12 +189,22 @@ class Systematic(StrEnum):
         '''
         True if passed project correspond to current systematic
         '''
-        if self == Systematic.nominal:
-            return True
-
         project_string = self.name.split()[0]
 
         return project == Project(project_string)
+    # --------------------------------
+    @classmethod
+    def nominal_from_project(cls, project : Project) -> 'Systematic':
+        '''
+        Nominal systematic (non-systematic) associated to given project
+        '''
+        match project:
+            case Project.rk:
+                return Systematic.rk_nominal
+            case Project.rkst:
+                return Systematic.rkst_nominal
+            case _:
+                raise NotImplementedError(f'No systematic found for project: {project}')
     # --------------------------------
     @property
     def entries(self) -> list['Systematic']:
@@ -213,5 +226,4 @@ class Systematic(StrEnum):
     @property
     def is_nominal(self) -> bool:
         '''True if nominal model'''
-        return self == Systematic.nominal
-# ------------------------------
+        return self.name.endswith('_nominal')

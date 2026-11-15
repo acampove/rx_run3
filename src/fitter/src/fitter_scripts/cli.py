@@ -489,7 +489,7 @@ def run_toys(
     '''
     Run toy fits to nominal model, meant to check model stability
     '''
-    syst = Systematic.nominal
+    syst = Systematic.nominal_from_project(proj)
 
     nll, cns, res = _load_nll(syst = syst, q2bin = q2bin, proj = proj)
 
@@ -516,9 +516,10 @@ def run_systematics_toys(
     '''
     Runs fits to toys, meant to be used to assess systematics
     '''
+    nominal = Systematic.nominal_from_project(proj)
 
-    nll_nom, cns_nom, res_nom = _load_nll(syst = Systematic.nominal, q2bin = q2bin, proj = proj)
-    nll_sys, cns_sys, res_sys = _load_nll(syst = syst              , q2bin = q2bin, proj = proj)
+    nll_nom, cns_nom, res_nom = _load_nll(syst = nominal, q2bin = q2bin, proj = proj)
+    nll_sys, cns_sys, res_sys = _load_nll(syst = syst   , q2bin = q2bin, proj = proj)
 
     cfg  = ToyConf(
         ntoys            = ntoy,
