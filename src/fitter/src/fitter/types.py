@@ -6,6 +6,7 @@ from rx_common import MisID
 from rx_common import Brem
 from rx_common import Region
 from rx_common import Trigger
+from rx_common import Project
 from enum      import StrEnum, auto
 
 # ------------------------------
@@ -180,6 +181,17 @@ class Systematic(StrEnum):
     Variation in SameSign model used to calculate constraints associated to
     systematic variation in OpossiteSign model
     '''
+    # --------------------------------
+    def is_same_project(self, project : Project) -> bool:
+        '''
+        True if passed project correspond to current systematic
+        '''
+        if self == Systematic.nominal:
+            return True
+
+        project_string = self.name.split()[0]
+
+        return project == Project(project_string)
     # --------------------------------
     @property
     def entries(self) -> list['Systematic']:
