@@ -40,7 +40,7 @@ from .fit_result          import FitResult
 from .fit_parameter       import FitParameter
 from .goodness_of_fit     import GoodnessOfFit
 from .types               import Model, KDEModel, CorrectionImplementation
-from .types               import ConstraintType, ConstraintMode
+from .types               import ConstraintType, ConstraintMode, ToyStatistic
 from .configs             import SimpleYieldConf
 from .configs             import CompositeYieldConf
 from .configs             import YieldsConf
@@ -51,6 +51,12 @@ from .regular_interpolator import RegularInterpolator
 
 __all__ = [
     # ---------------------
+    # Enums
+    # ---------------------
+    'ConstraintType',
+    'ConstraintMode',
+    'ToyStatistic',
+    # ---------------------
     # Reimports
     # ---------------------
     'check_for_gpu',
@@ -60,8 +66,6 @@ __all__ = [
     # ---------------------
     'Function',
     'CorrectionImplementation',
-    'ConstraintType',
-    'ConstraintMode',
     'SimpleYieldConf',
     'CompositeYieldConf',
     'FittedModel',

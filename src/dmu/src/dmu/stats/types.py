@@ -8,6 +8,23 @@ from .imports  import zfit
 Fft = type[zfit.pdf.KDE1DimFFT]
 Exc = type[zfit.pdf.KDE1DimExact]
 # ---------------------------------------
+class ToyStatistic(StrEnum):
+    '''
+    Enum meant to represent quantities associated to
+    parameter in toy fits
+    '''
+    mean      = auto()
+    '''Mean value of a toy distribution'''
+
+    median    = auto ()
+    '''Median value of a toy distribution'''
+
+    pull      = auto()
+    '''Mean value of pull distribution'''
+
+    generated = auto()
+    '''Parameter value used to generate toys'''
+# ---------------------------------------
 class ConstraintMode(StrEnum):
     '''
     Enum meant to describe what should be done
