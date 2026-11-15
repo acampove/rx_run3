@@ -549,10 +549,17 @@ def plot_toys(
     '''
     df  = load_toys_df(syst = syst, q2bin = q2bin, missing_ok=True)
     cfg = gut.load_conf(package = 'fitter_data', fpath = f'toys/plots/{proj}_{q2bin}.yaml')
-    cfg['saving'] = {'plt_dir' : f'toys/{syst}/{proj}_{q2bin}'}
 
-    ptr = ToyPlotter(df=df, cfg=cfg)
-    cfg = ptr.plot()
+    plt_dir       = Path(f'toys/{syst}/{proj}_{q2bin}')
+    cfg['saving'] = {'plt_dir' : plt_dir}
+
+    ptr     = ToyPlotter(df=df, cfg=cfg)
+    summary = ptr.plot()
+
+    ana_dir   = Path(os.environ['ANADIR'])
+    json_path = ana_dir / plt_dir / 'summary.json'
+
+    summary.to_json(path = json_path)
 # ----------------------
 if __name__ == '__main__':
     app()
