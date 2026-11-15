@@ -189,9 +189,13 @@ class Systematic(StrEnum):
         '''
         True if passed project correspond to current systematic
         '''
-        project_string = self.name.split()[0]
+        project_string = self.name.split('_')[0]
+        try:
+            this_project = Project(project_string)
+        except Exception as exc:
+            raise ValueError(f'Cannot build project from: {project_string}') from exc
 
-        return project == Project(project_string)
+        return project == this_project
     # --------------------------------
     @classmethod
     def nominal_from_project(cls, project : Project) -> 'Systematic':
