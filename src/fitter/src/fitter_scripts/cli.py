@@ -541,9 +541,9 @@ def run_systematics_toys(
         label = q2bin)
 # ----------------------
 def plot_toys(
-    syst : Systematic = typer.Option(None, '--syst'   , '-S', help='Systematic variation'),
-    q2bin: Qsq        = typer.Option(None, '--q2bin'  , '-q', help='q2 bin'),
-    proj : Project    = typer.Option(None, '--project', '-p', help='Project')):
+    syst : Systematic = typer.Option(..., '--syst'   , '-S', help='Systematic variation'),
+    q2bin: Qsq        = typer.Option(..., '--q2bin'  , '-q', help='q2 bin'),
+    proj : Project    = typer.Option(..., '--project', '-p', help='Project')):
     '''
     Plots distributions from toy fits
     '''
