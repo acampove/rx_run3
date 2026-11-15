@@ -3,6 +3,7 @@
 Module holding ToyPlotter class
 '''
 import os
+import re
 import copy
 import numpy
 import pandas            as pnd
@@ -10,17 +11,54 @@ import seaborn           as sns
 import matplotlib.pyplot as plt
 
 from dmu          import LogStore
-from typing       import Final, Any
+from typing       import Final
 from pathlib      import Path
 from scipy.stats  import norm
 from ROOT         import RDF
-from omegaconf    import DictConfig, OmegaConf
+from omegaconf    import DictConfig
+from pydantic     import RootModel
+from dmu.generic  import Serializable
 from dmu.plotting import Plotter1D
+from dmu.stats    import ToyStatistic
 
 log=LogStore.add_logger('fitter:toy_plotter')
 _TOY_INDEX : Final[str] = 'Toy' # Name of column identifying different fits
+_RGXPAR    : Final[str] = r'(?P<name>.+)_(?:val|err|pul|unc|gen)'
+'''Regex extracting parameter name from columns created by ToyPlotter._reformat_df'''
 
 # TODO: Remove omegaconf and use pydantic for proper typing
+# ----------------------
+class ParameterInfo(RootModel[dict[ToyStatistic,float]], frozen = True, strict = True):
+    '''
+    Class representing parameter information, each entry represents a statistic associated to parameter
+    (e.g. mean) to its value
+    '''
+    def __str__(self) -> str:
+        '''
+        Returns
+        -------------
+        One line per statistic, with statistic names aligned in columns
+        '''
+        width = max(len(stat) for stat in self.root)
+        return '\n'.join(f'{stat.ljust(width)} : {value:.4e}' for stat, value in self.root.items())
+# ----------------------
+class ToySummary(RootModel[dict[str,ParameterInfo]], Serializable, frozen = True, strict = True):
+    '''
+    Class meant to store summary of toy fits
+    '''
+    def __str__(self) -> str:
+        '''
+        Returns
+        -------------
+        Readable, indented text with one block per parameter and
+        one line per statistic
+        '''
+        lines : list[str] = []
+        for par_name, info in self.root.items():
+            lines.append(f'{par_name}:')
+            lines.extend(f'  {line}' for line in str(info).splitlines())
+
+        return '\n'.join(lines)
 # ----------------------
 class MissingVariableConfiguration(Exception):
     '''
@@ -339,7 +377,41 @@ class ToyPlotter:
         plt.savefig(plt_path)
         plt.close()
     # ----------------------
-    def _get_toys_summary(self) -> DictConfig:
+    def _value_from_quantity(self, quantity : ToyStatistic, parameter : str) -> float:
+        '''
+        Parameters
+        -------------
+        quantity : Statistic to calculate for the parameter
+        parameter: Name of column in dataframe holding toy information
+
+        Returns
+        -------------
+        Value of the statistic associated to the parameter
+        '''
+        series = self._df[parameter]
+
+        match quantity:
+            case ToyStatistic.mean:
+                return float(series.mean())
+            case ToyStatistic.median:
+                return float(series.median())
+            case ToyStatistic.pull:
+                d_fit = self._get_pull_fit_pars(name=parameter)
+                return d_fit['mu']
+            case ToyStatistic.generated:
+                match_par = re.fullmatch(_RGXPAR, parameter)
+                if match_par is None:
+                    raise ValueError(f'Failed to find generating value for column: {parameter}')
+
+                par_name = match_par.group('name')
+                if par_name not in self._d_gen:
+                    raise ValueError(f'Failed to find generating value for parameter: {par_name}')
+
+                return self._d_gen[par_name]
+            case _:
+                raise ValueError(f'Unsupported toy statistic: {quantity}')
+    # ----------------------
+    def _get_toys_summary(self) -> ToySummary:
         '''
         Returns
         -------------
@@ -347,22 +419,17 @@ class ToyPlotter:
         '''
         log.debug('Getting toys summary')
 
-        cfg     = self._cfg.summary
-        summary : dict[str, Any] = {}
+        pars = self._cfg.summary.parameters
+        qtys = self._cfg.summary.quantities
 
-        for col_name in cfg.median:
-            val=self._df[col_name].median()
-            summary[f'median_{col_name}'] = float(val)
+        summary : dict[str,ParameterInfo] = dict()
+        for par in pars:
+            info         = { ToyStatistic(qty) : self._value_from_quantity(qty, par) for qty in qtys }
+            summary[par] = ParameterInfo(root = info)
 
-        for col_name in cfg.mean:
-            val=self._df[col_name].mean()
-            summary[f'mean_{col_name}'] = float(val)
+        toy_summary = ToySummary(root = summary)
 
-        for col_name in cfg.pulls:
-            d_par = self._get_pull_fit_pars(name=col_name)
-            summary[col_name] = d_par
-
-        return OmegaConf.create(summary)
+        return toy_summary
     # ----------------------
     def _get_pull_fit_pars(self, name : str) -> dict[str,float]:
         '''
@@ -384,11 +451,11 @@ class ToyPlotter:
 
         return {'mu' : float(mu), 'sg' : float(sg)}
     # ----------------------
-    def plot(self) -> DictConfig:
+    def plot(self) -> ToySummary:
         '''
         Returns
         -------------
-        Dictionary with summary information for current toy
+        Object holding summary for parameter values in toys
         '''
         rdf = self._get_rdf()
 

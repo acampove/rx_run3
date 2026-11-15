@@ -10,11 +10,11 @@ import mplhep
 import pandas as pnd
 
 from pathlib                 import Path
-from omegaconf               import DictConfig, OmegaConf
+from omegaconf               import DictConfig
 from tqdm.contrib.concurrent import process_map
 from dmu.generic             import utilities as gut
-from dmu.logging.log_store   import LogStore
-from fitter.toy_plotter      import ToyPlotter
+from dmu                     import LogStore
+from fitter                  import ToySummary, ToyPlotter
 
 log=LogStore.add_logger('fitter:plot_toys')
 # ----------------------
@@ -84,7 +84,7 @@ def _get_paths(source_path : Path) -> list[Path]:
 
     return l_path
 # ----------------------
-def _run(input_path : Path) -> DictConfig:
+def _run(input_path : Path) -> ToySummary:
     '''
     Parameters
     -------------
@@ -96,28 +96,22 @@ def _run(input_path : Path) -> DictConfig:
     df  = pnd.read_parquet(input_path)
     ptr = ToyPlotter(df=df, cfg=cfg)
     cfg = ptr.plot()
-    cfg = _attach_wp(cfg=cfg, path=input_path)
 
     return cfg
 # ----------------------
-def _save_summary(out_dir : Path, l_cfg : list[DictConfig]) -> None:
+def _save_summary(out_dir : Path, summaries : list[ToySummary], stems : list[str]) -> None:
     '''
     This function will save a summary of the fits for all working
     poings in a YAML file
 
     Parameters
     -------------
-    out_dir: Output directory
-    l_cfg  : List of config dictionaries, one per toy
+    out_dir  : Output directory
+    summaries: List of fit toy summaries
+    stems    : List of names of parquet files that were used to store data to plot
     '''
-    out_path = out_dir/'summary.yaml'
-
-    log.info(f'Saving summary to: {out_path}')
-
-    d_cfg = { itoy : cfg for itoy, cfg in enumerate(l_cfg) }
-    cfg   = OmegaConf.create(obj=d_cfg)
-
-    OmegaConf.save(config=cfg, f=out_path)
+    for summary, stem in zip(summaries, stems, strict = True):
+        summary.to_json(path = out_dir / f'{stem}.json')
 # ----------------------
 def _attach_wp(cfg : DictConfig, path : Path) -> DictConfig:
     '''
@@ -154,16 +148,17 @@ def main():
     Data.cfg = gut.load_conf(package='fitter_data', fpath='toys/plotter.yaml')
     root_dir = Path(os.environ['ANADIR'])
     inpt_dir = root_dir/'fits/data'/Data.version
-    l_path   = _get_paths(source_path=inpt_dir)
+    paths    = _get_paths(source_path=inpt_dir)
 
     log.info('Plotting:')
 
     if Data.dry_run:
         return
 
-    l_cfg = process_map(_run, l_path, max_workers=Data.nworkers, ascii=' -')
+    summaries = process_map(_run, paths, max_workers=Data.nworkers, ascii=' -')
+    stems     = [ path.stem for path in paths ]
 
-    _save_summary(out_dir=inpt_dir, l_cfg=l_cfg)
+    _save_summary(out_dir=inpt_dir, summaries=summaries, stems = stems)
 # ----------------------
 if __name__ == '__main__':
     main()

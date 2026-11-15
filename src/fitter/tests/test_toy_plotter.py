@@ -10,17 +10,20 @@ import pytest
 import numpy
 import pandas as pnd
 
-from pathlib     import Path
-from functools   import lru_cache
-from dmu.generic import utilities as gut
-from dmu         import LogStore
-from fitter      import ToyPlotter, MissingVariableConfiguration
+from pathlib        import Path
+from functools      import lru_cache
+from dmu            import LogStore
+from dmu.plotting   import MissingVariable
+from dmu.stats      import ToyStatistic
+from dmu.generic    import utilities as gut
+from fitter         import ToyPlotter
+from fitter         import ParameterInfo, ToySummary
 
 log=LogStore.add_logger('fitter:test_toy_plotter')
 plt.style.use(mplhep.style.LHCb2)
 # ----------------------
 @pytest.fixture(scope='session', autouse=True)
-def initialize():
+def logs():
     '''
     This will run before any test
     '''
@@ -79,17 +82,53 @@ def test_simple(tmp_path : Path) -> None:
     log.info('')
     df = _get_df(ntoys=1000, l_var=('a', 'b'))
     cfg= gut.load_conf(package='fitter_data', fpath='tests/toys/toy_plotter.yaml')
-    cfg.saving.plt_dir = tmp_path/cfg.saving.plt_dir
+    cfg.saving.plt_dir = tmp_path / cfg.saving.plt_dir
 
     ptr = ToyPlotter(df=df, cfg=cfg)
-    cfg = ptr.plot()
+    summary = ptr.plot()
 
-    assert math.isclose(cfg.median_a_unc, 153.3263369554583, rel_tol=1e-5)
-    assert math.isclose(cfg.median_b_unc, 2.998985959009677, rel_tol=1e-5)
-    assert math.isclose(cfg.mean_Valid  , 0.948            , rel_tol=1e-5)
+    assert math.isclose(summary.root['a_val'].root[ToyStatistic.generated],    0., rel_tol=1e-5)
+    assert math.isclose(summary.root['b_val'].root[ToyStatistic.generated], 1000., rel_tol=1e-5)
 
-    assert math.isclose(cfg.a_pul.mu, 0.02316429312808755, rel_tol=1e-5) # pyrefly: ignore
-    assert math.isclose(cfg.a_pul.sg, 0.982856552637077  , rel_tol=1e-5) # pyrefly: ignore
+    assert math.isclose(summary.root['a_val'].root[ToyStatistic.median   ], 0.02530061 , rel_tol=1e-5)
+    assert math.isclose(summary.root['b_val'].root[ToyStatistic.median   ], 1000.      , rel_tol=1e-5)
+
+    assert math.isclose(summary.root['a_pul'].root[ToyStatistic.median   ], 0.02455838 , rel_tol=1e-5)
+    assert math.isclose(summary.root['b_pul'].root[ToyStatistic.median   ],-0.000249366, rel_tol=1e-5)
+# ----------------------
+def test_string_representation() -> None:
+    '''
+    Check the string representation of ToySummary and ParameterInfo
+    '''
+    log.info('')
+
+    info = ParameterInfo(root={
+        ToyStatistic.mean  : 0.123456789,
+        ToyStatistic.median: 23456.789   })
+
+    summary = ToySummary(root={
+        'a_val' : info,
+        'b_val' : info})
+
+    text_info = str(info)
+    log.info(f'ParameterInfo:\n{text_info}')
+
+    lines_info = text_info.splitlines()
+    assert len(lines_info) == 2
+    assert lines_info[0] == 'mean   : 1.2346e-01'
+    assert lines_info[1] == 'median : 2.3457e+04'
+
+    text_summary = str(summary)
+    log.info(f'ToySummary:\n{text_summary}')
+
+    lines_summary = text_summary.splitlines()
+    assert len(lines_summary) == 6
+    assert lines_summary[0] == 'a_val:'
+    assert lines_summary[1] == '  mean   : 1.2346e-01'
+    assert lines_summary[2] == '  median : 2.3457e+04'
+    assert lines_summary[3] == 'b_val:'
+    assert lines_summary[4] == '  mean   : 1.2346e-01'
+    assert lines_summary[5] == '  median : 2.3457e+04'
 # ----------------------
 def test_missing_variable(caplog : pytest.LogCaptureFixture, tmp_path : Path) -> None:
     '''
@@ -101,7 +140,7 @@ def test_missing_variable(caplog : pytest.LogCaptureFixture, tmp_path : Path) ->
     log.info('')
     df = _get_df(ntoys=1000, l_var=('c', 'b'))
     cfg= gut.load_conf(package='fitter_data', fpath='tests/toys/toy_plotter.yaml')
-    cfg.saving.plt_dir = tmp_path/cfg.saving.plt_dir
+    cfg.saving.plt_dir = tmp_path / cfg.saving.plt_dir
 
     logger = LogStore.get_logger(name='fitter:toy_plotter')
     if logger is None:
@@ -109,11 +148,7 @@ def test_missing_variable(caplog : pytest.LogCaptureFixture, tmp_path : Path) ->
     logger.addHandler(caplog.handler) # pyrefly: ignore
 
     caplog.set_level(logging.INFO)
-    with pytest.raises(MissingVariableConfiguration):
+    with pytest.raises(MissingVariable):
         ptr= ToyPlotter(df=df, cfg=cfg)
         ptr.plot()
-
-    l_message= [ record.getMessage() for record in caplog.records ]
-
-    assert l_message[-3:] == ['Parameters found:', 'b', 'c']
 # ----------------------
