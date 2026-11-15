@@ -139,7 +139,7 @@ class ToyPlotter:
         for par_name in self._l_par:
             name = f'{par_name}_val'
             if name not in cfg.plots:
-                log.warning(f'Failed to find configuration for {par_name}')
+                log.debug(f'Failed to find configuration for {par_name}')
                 continue
 
             latex_name = cfg.plots[name].labels[0]
