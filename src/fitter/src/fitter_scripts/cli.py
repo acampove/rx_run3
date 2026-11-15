@@ -540,16 +540,21 @@ def run_systematics_toys(
         res   = res_sys,
         label = q2bin)
 # ----------------------
-@app.command()
 def plot_toys(
-    syst : Systematic = typer.Option(..., '--syst'   , '-S', help='Systematic variation'),
-    q2bin: Qsq        = typer.Option(..., '--q2bin'  , '-q', help='q2 bin'),
-    proj : Project    = typer.Option(..., '--project', '-p', help='Project')):
+    syst : Systematic = typer.Option(None, '--syst'   , '-S', help='Systematic variation'),
+    q2bin: Qsq        = typer.Option(None, '--q2bin'  , '-q', help='q2 bin'),
+    proj : Project    = typer.Option(None, '--project', '-p', help='Project')):
     '''
     Plots distributions from toy fits
     '''
-    df  = load_toys_df(syst = syst, q2bin = q2bin, missing_ok=True)
-    cfg = gut.load_conf(package = 'fitter_data', fpath = f'toys/plots/{proj}_{q2bin}.yaml')
+    try:
+        df  = load_toys_df(syst = syst, q2bin = q2bin, missing_ok=True)
+        cfg = gut.load_conf(package = 'fitter_data', fpath = f'toys/plots/{proj}_{q2bin}.yaml')
+    except Exception:
+        log.warning(f'Cannot find either configuration or toy dataframes for: {syst}/{q2bin}/{proj}')
+        return
+
+    log.info(f'Plotting toy dataframes for: {syst}/{q2bin}/{proj}')
 
     plt_dir       = Path(f'toys/{syst}/{proj}_{q2bin}')
     cfg['saving'] = {'plt_dir' : plt_dir}
@@ -561,6 +566,29 @@ def plot_toys(
     json_path = ana_dir / plt_dir / 'summary.json'
 
     summary.to_json(path = json_path)
+# ----------------------
+@app.command()
+def plot_all_toys(
+    syst : Systematic | None = typer.Option(None, '--syst'   , '-S', help='Systematic variation'),
+    q2bin: Qsq        | None = typer.Option(None, '--q2bin'  , '-q', help='q2 bin'),
+    proj : Project    | None = typer.Option(None, '--project', '-p', help='Project')):
+    '''
+    Plot toy distributions, pulls etc for multiple configurations
+    '''
+    l_syst = list(Systematic) if syst  is None else [syst ]
+    l_q2bin= list(Qsq)        if q2bin is None else [q2bin]
+    l_proj = list(Project)    if proj  is None else [proj ]
+
+    for this_syst in l_syst:
+        for this_proj in l_proj:
+            if not this_syst.is_same_project(this_proj):
+                continue
+
+            for this_q2bin in l_q2bin:
+                plot_toys(
+                    proj = this_proj,
+                    q2bin= this_q2bin,
+                    syst = this_syst)
 # ----------------------
 if __name__ == '__main__':
     app()
