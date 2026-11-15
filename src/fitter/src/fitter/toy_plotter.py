@@ -157,11 +157,17 @@ class ToyPlotter:
         and with the generation value
         '''
         cfg_gen = cfg.generated
+        fmt     = '.2f'
+
+        if 'fmt' in cfg_gen:
+            fmt = cfg_gen['fmt']
+            del cfg_gen['fmt'] # This will be passed to axvline, which does not take fmt
 
         for par_name in self._d_tex:
             cfg_gen_par          = copy.deepcopy(cfg_gen)
             cfg_gen_par.x        = self._d_gen[par_name]
-            cfg_gen_par['label'] = f'{cfg_gen_par.label}={cfg_gen_par.x:.2f}'
+            value                = format(cfg_gen_par.x, fmt)
+            cfg_gen_par['label'] = f'{cfg_gen_par.label}={value}'
 
             cfg.plots[f'{par_name}_val']['vline'] = cfg_gen_par
 
