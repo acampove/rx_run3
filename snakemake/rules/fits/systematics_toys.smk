@@ -10,10 +10,20 @@ NTOYS    = config['ntoys']
 PROJECTS = config['projects']
 Q2BINS   = config['q2bins']
 SYST     = config['systematics']
-outputs  = [ f'{ANADIR}/systematics/{proj}_{syst}/{q2bin}_{ijob:03d}.parquet' for ijob in range(NJOBS) for q2bin in Q2BINS for proj in PROJECTS for syst in SYST ]
+
+def _get_outputs():
+    paths = []
+    for proj in PROJECTS:
+        for q2bin in Q2BINS:
+            for ijob in range(NJOBS):
+                for syst in SYST:
+                    path = f'{ANADIR}/systematics/{proj}_{syst}/{q2bin}_{ijob:03d}.parquet'
+                    paths.append(path)
+
+    return paths
 
 rule all:
-    input : outputs
+    input : _get_outputs()
 rule toys:
     output : f'{ANADIR}/systematics/{{proj}}_{{syst}}/{{q2bin}}_{{ijob}}.parquet'
     wildcard_constraints:
@@ -32,7 +42,7 @@ rule toys:
         ntoys= NTOYS,
         env  = ENV,
     resources:
-        htcondor_request_mem_mb = 6000,
+        htcondor_request_mem_mb = 5000,
         htcondor_request_disk_mb= 2000,
     shell :
         '''
