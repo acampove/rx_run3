@@ -1,4 +1,4 @@
-from .plotter_1d import Plotter1D
+from .plotter_1d import Plotter1D, MissingVariable
 from .plotter_2d import Plotter2D
 from .band       import Style
 from .band       import BandPlotter
@@ -13,6 +13,7 @@ __all__ = [
     'DsetOverlayConf',
     'Dataset',
     'BandPlotterConf',
+    'MissingVariable',
     'BandPlotter',
     'Plotter1D',
     'Plotter2D']

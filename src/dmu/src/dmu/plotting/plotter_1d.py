@@ -18,6 +18,12 @@ log = LogStore.add_logger('dmu:plotting:Plotter1D')
 
 CategoryData = dict[str, dict[str, numpy.ndarray]]
 # --------------------------------------------
+class MissingVariable(Exception):
+    '''
+    Meant to be risen when a variable requested in config is not
+    found in dataframe
+    '''
+# --------------------------------------------
 class Plotter1D(Plotter):
     '''
     Class used to plot columns in ROOT dataframes
@@ -51,7 +57,10 @@ class Plotter1D(Plotter):
         log.info('Picking up data from dataframe:')
         for category, rdf in self._d_rdf.items():
             log.info(category)
-            data[category] = rdf.AsNumpy(variables)
+            try:
+                data[category] = rdf.AsNumpy(variables)
+            except Exception as exc:
+                raise MissingVariable(f'At least one variable missing from: {variables}') from exc
 
         # Swap keys, inner is variable, outer is category
         data_swap : CategoryData = {}
