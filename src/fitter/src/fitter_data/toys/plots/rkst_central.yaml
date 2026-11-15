@@ -19,7 +19,8 @@ generated:
   x     : -1
   label : Generated
   ls    : --
-  c     : red
+  c     : blue
+  fmt   : '.3f'
   lw    : 1
 
 pulls:
@@ -82,6 +83,9 @@ plugin:
     rkst_unc:
       format: '{:.2f}'
       symbol: '\delta'
+    rkst_val:
+      format: '{:.3f}'
+      symbol: 'R_{K^*}'
 
 summary:
   pulls :
@@ -102,4 +106,3 @@ summary:
     - bt_hypexp_comb_brem_x12_rkst_ee_1_val
     - c_exp_comb_brem_xx0_rkst_mm_1_val
   mean  : []
-
