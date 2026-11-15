@@ -1,9 +1,6 @@
 general:
   size: [15, 10]
 
-saving:
-  plt_dir: toys/plots/rkst_central
-
 correlation:
   size     : [20, 15]
   title    : Correlation matrix
