@@ -5,12 +5,18 @@ Module with helper functions for fitter CLI
 import os
 import pandas as pnd
 
-from pathlib   import Path
-from rx_common import Qsq
-from fitter    import Systematic
-from dmu       import LogStore
+from pathlib     import Path
+from typing      import Final
+from rx_common   import Qsq, Project, Trigger
+from fitter      import Systematic
+from fitter      import ToyPlotter
+from fitter      import YieldGrid
+from dmu         import LogStore
+from dmu.generic import utilities as gut
 
 log=LogStore.add_logger('fitter_scripts:toy_fits')
+
+_ANADIR : Final[Path] = Path(os.environ['ANADIR'])
 # -----------------------------------
 def _df_from_path(path : Path, offset : int) -> tuple[pnd.DataFrame, int]:
     '''Load toy fit parameter DataFrame from a parquet file and adjust toy indices.
@@ -94,3 +100,86 @@ def load_toys_df(
             raise ValueError(f'''Number of toys changed at {path}: {ntoys_ref} -> {these_toys}''')
 
     return pnd.concat(dfs, ignore_index = True)
+# ----------------------
+def plot_toys(
+    syst : Systematic,
+    q2bin: Qsq,
+    proj : Project   ):
+    '''
+    Plots distributions from toy fits
+    '''
+    try:
+        df  = load_toys_df(syst = syst, q2bin = q2bin, missing_ok=True)
+        cfg = gut.load_conf(package = 'fitter_data', fpath = f'toys/plots/{proj}_{q2bin}.yaml')
+    except Exception:
+        log.warning(f'Cannot find either configuration or toy dataframes for: {syst}/{q2bin}/{proj}')
+        return
+
+    log.info(f'Plotting toy dataframes for: {syst}/{q2bin}/{proj}')
+
+    plt_dir       = Path(f'toys/{syst}/{proj}_{q2bin}')
+    cfg['saving'] = {'plt_dir' : plt_dir}
+
+    ptr     = ToyPlotter(df=df, cfg=cfg)
+    summary = ptr.plot()
+
+    ana_dir   = Path(os.environ['ANADIR'])
+    json_path = ana_dir / plt_dir / 'summary.json'
+
+    summary.to_json(path = json_path)
+# ----------------------
+def save_grid_plot(
+    grid : YieldGrid,
+    kind : str,
+    name : str):
+    '''
+    Parameters
+    -----------------
+    grid: Object holding yields in grid
+    name: Name of file where grid plot will be saved
+    '''
+    from rx_plotter import GridPlotter
+
+    out_path = _ANADIR / f'yields/rare/{kind}/{name}.png'
+
+    ptr  = GridPlotter(grid = grid)
+    ptr.plot(path = out_path, randomize = False)
+
+    out_path = out_path.with_suffix('.json')
+    grid.to_json(path = out_path)
+# ----------------------
+def get_signal_grid(
+    trig : Trigger,
+    q2bin: Qsq,
+    name : str,
+    proc : int,
+    cmb  : float,
+    prc  : float) -> tuple[YieldGrid, Path]:
+    '''
+    Returns
+    ---------------
+    Tuple with yield grid and path to directory where outputs are saved
+    '''
+    from fitter     import YieldCalculator
+    from rx_common  import Cut, Cuts
+    from rx_common  import WorkingPoint
+    from ROOT       import EnableImplicitMT
+
+    if proc > 1:
+        log.info(f'Using {proc} threads')
+        EnableImplicitMT(proc)
+
+    cmb_obj = Cut(cut = Cuts.cmb, val = cmb, var = 'mva_cmb')
+    prc_obj = Cut(cut = Cuts.prc, val = prc, var = 'mva_prc')
+    wpt     = WorkingPoint(root = [cmb_obj, prc_obj])
+
+    cal = YieldCalculator(
+        name    = name,
+        wp      = wpt,
+        q2bin   = q2bin, # for tests, should be rare otherwise
+        trigger = trig)
+
+    grid = cal.calculate()
+
+    return grid, cal.path
+# ----------------------

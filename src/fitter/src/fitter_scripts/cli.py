@@ -21,15 +21,13 @@ from dmu.stats   import ConstraintND
 from dmu.stats   import Constraint1D
 from dmu.stats   import FitConf
 from dmu.stats   import utilities as sut
-from dmu.generic import utilities as gut
 from fitter      import ToyMaker, ToyConf
 from fitter      import Systematic
-from fitter      import YieldGrid
 from fitter      import FitSummary
-from fitter      import ToyPlotter
+from fitter      import YieldGrid
 from systematics import SystematicsCalculator
 
-from .toy_fits   import load_toys_df
+from .toy_fits   import plot_toys, save_grid_plot, get_signal_grid
 
 app = typer.Typer(
     help            = __doc__,
@@ -41,61 +39,6 @@ _ANADIR : Final[Path] = Path(os.environ['ANADIR'])
 class FitKind(StrEnum):
     rare = auto()
     reso = auto()
-# ----------------------
-def __save_grid_plot(
-    grid : YieldGrid,
-    kind : str,
-    name : str):
-    '''
-    Parameters
-    -----------------
-    grid: Object holding yields in grid
-    name: Name of file where grid plot will be saved
-    '''
-    from rx_plotter import GridPlotter
-
-    out_path = _ANADIR / f'yields/rare/{kind}/{name}.png'
-
-    ptr  = GridPlotter(grid = grid)
-    ptr.plot(path = out_path, randomize = False)
-
-    out_path = out_path.with_suffix('.json')
-    grid.to_json(path = out_path)
-# ----------------------
-def __get_signal_grid(
-    trig : Trigger,
-    q2bin: Qsq,
-    name : str,
-    proc : int,
-    cmb  : float,
-    prc  : float) -> tuple[YieldGrid, Path]:
-    '''
-    Returns
-    ---------------
-    Tuple with yield grid and path to directory where outputs are saved
-    '''
-    from fitter     import YieldCalculator
-    from rx_common  import Cut, Cuts
-    from rx_common  import WorkingPoint
-    from ROOT       import EnableImplicitMT
-
-    if proc > 1:
-        log.info(f'Using {proc} threads')
-        EnableImplicitMT(proc)
-
-    cmb_obj = Cut(cut = Cuts.cmb, val = cmb, var = 'mva_cmb')
-    prc_obj = Cut(cut = Cuts.prc, val = prc, var = 'mva_prc')
-    wpt     = WorkingPoint(root = [cmb_obj, prc_obj])
-
-    cal = YieldCalculator(
-        name    = name,
-        wp      = wpt,
-        q2bin   = q2bin, # for tests, should be rare otherwise
-        trigger = trig)
-
-    grid = cal.calculate()
-
-    return grid, cal.path
 # ----------------------
 @app.command()
 def tabulate_scales(
@@ -289,7 +232,7 @@ def expected_signal(
     '''
     from rx_plotter import GridPlotter
 
-    grid, path = __get_signal_grid(proc = proc, trig = trigger, q2bin = q2bin, cmb = cmb, prc = prc, name = name)
+    grid, path = get_signal_grid(proc = proc, trig = trigger, q2bin = q2bin, cmb = cmb, prc = prc, name = name)
     ptr        = GridPlotter(grid = grid)
 
     ptr.plot(path = path / 'yields.png', randomize = True)
@@ -318,12 +261,12 @@ def fitted_background(
     grid : YieldGrid | None = None
     for variable in variables:
         tmp = summary.make_grid(var = variable, fall_back = 0.)
-        __save_grid_plot(
+        save_grid_plot(
             grid = tmp,
             kind = 'fitted_background/original',
             name = f'{trigger}_{q2bin}_{variable}')
 
-        __save_grid_plot(
+        save_grid_plot(
             grid = tmp.patched,
             kind = 'fitted_background/patched',
             name = f'{trigger}_{q2bin}_{variable}')
@@ -336,12 +279,12 @@ def fitted_background(
     if grid is None:
         raise ValueError('Missing yields grid')
 
-    __save_grid_plot(
+    save_grid_plot(
         grid = grid,
         kind = 'fitted_background',
         name = f'original/{trigger}_{q2bin}_total')
 
-    __save_grid_plot(
+    save_grid_plot(
         grid = grid.patched,
         kind = 'fitted_background',
         name = f'patched/{trigger}_{q2bin}_total')
@@ -385,7 +328,7 @@ def significance(
     if grid_bkg is None:
         raise ValueError('background yield is None')
 
-    grid_sig, path = __get_signal_grid(proc = proc, trig = trigger, q2bin = q2bin, cmb = cmb, prc = prc, name = grid)
+    grid_sig, path = get_signal_grid(proc = proc, trig = trigger, q2bin = q2bin, cmb = cmb, prc = prc, name = grid)
 
     ctx_1 = YieldGrid.allow_unmatched()
     ctx_2 = Yield.allow_nan()
@@ -427,7 +370,7 @@ def expected_background(
         trigger = trigger)
 
     grid_sig = cal.calculate()
-    __save_grid_plot(
+    save_grid_plot(
         grid = grid_sig,
         kind = 'expected_background',
         name = f'{trigger}_{q2bin}_sig')
@@ -440,7 +383,7 @@ def expected_background(
     summary = summary.query(name = 'q2bin'    , value = q2bin            )
 
     grid_all = summary.make_grid(var = 'yld_all', fall_back = 0)
-    __save_grid_plot(
+    save_grid_plot(
         grid = grid_all,
         kind = 'expected_background',
         name = f'{trigger}_{q2bin}_all')
@@ -448,7 +391,7 @@ def expected_background(
     with Yield.allow_nan():
         grid_bkg = grid_all - grid_sig
 
-    __save_grid_plot(
+    save_grid_plot(
         grid = grid_bkg,
         kind = 'expected_background',
         name = f'{trigger}_{q2bin}_bkg')
@@ -539,33 +482,6 @@ def run_systematics_toys(
         cns   = cns_sys,
         res   = res_sys,
         label = q2bin)
-# ----------------------
-def plot_toys(
-    syst : Systematic = typer.Option(..., '--syst'   , '-S', help='Systematic variation'),
-    q2bin: Qsq        = typer.Option(..., '--q2bin'  , '-q', help='q2 bin'),
-    proj : Project    = typer.Option(..., '--project', '-p', help='Project')):
-    '''
-    Plots distributions from toy fits
-    '''
-    try:
-        df  = load_toys_df(syst = syst, q2bin = q2bin, missing_ok=True)
-        cfg = gut.load_conf(package = 'fitter_data', fpath = f'toys/plots/{proj}_{q2bin}.yaml')
-    except Exception:
-        log.warning(f'Cannot find either configuration or toy dataframes for: {syst}/{q2bin}/{proj}')
-        return
-
-    log.info(f'Plotting toy dataframes for: {syst}/{q2bin}/{proj}')
-
-    plt_dir       = Path(f'toys/{syst}/{proj}_{q2bin}')
-    cfg['saving'] = {'plt_dir' : plt_dir}
-
-    ptr     = ToyPlotter(df=df, cfg=cfg)
-    summary = ptr.plot()
-
-    ana_dir   = Path(os.environ['ANADIR'])
-    json_path = ana_dir / plt_dir / 'summary.json'
-
-    summary.to_json(path = json_path)
 # ----------------------
 @app.command()
 def plot_all_toys(
