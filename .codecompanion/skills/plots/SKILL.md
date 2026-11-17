@@ -11,7 +11,8 @@ description: Skill used to define how plots should be made
 plt.style.use(mplhep.style.LHCb2)
 ```
 
-- Use size 
+- Use size `15,10` for horizontal plots and `12,10` for vertical ones.
+- Add vertical grids to vertical plots and both vertical and horizontal to horizontal plots
 
 # Latex
 
