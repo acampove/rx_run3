@@ -508,12 +508,6 @@ def plot_all_toys(
                     q2bin= this_q2bin,
                     syst = this_syst)
 # ----------------------
-_SYS_Q2BIN_COLOR : Final[dict[str, str]] = {
-    'low'    : 'red',
-    'central': 'blue',
-}
-'''Color associated to each q2bin in the systematic plots'''
-
 _SYS_Q2BIN_ALPHA : Final[float] = 0.7
 '''Transparency of bars in the systematic plots'''
 
@@ -564,7 +558,7 @@ def plot_systematics() -> None:
             values  = 'value',
             aggfunc = 'first').reindex(sys_list)
 
-        q2bins : list[str] = [c for c in pivot.columns if c in _SYS_Q2BIN_COLOR]
+        q2bins : list[Qsq] = [Qsq(c) for c in pivot.columns]
 
         fig, ax = plt.subplots(figsize = _SYS_PLOT_FIGSIZE)
 
@@ -575,10 +569,10 @@ def plot_systematics() -> None:
         for off, q2bin in zip(offsets, q2bins, strict = True):
             ax.barh(
                 [y + off for y in y_pos],
-                pivot[q2bin].fillna(0.),
+                pivot[q2bin.name].fillna(0.),
                 height = height,
                 label  = q2bin.title(),
-                color  = _SYS_Q2BIN_COLOR[q2bin],
+                color  = q2bin.color,
                 alpha  = _SYS_Q2BIN_ALPHA)
 
         ax.set_yticks(y_pos)
