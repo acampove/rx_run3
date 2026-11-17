@@ -3,7 +3,7 @@ Module containing Qsq and QsqDef enums
 '''
 import re
 
-from functools   import cache
+from functools   import cache, cached_property
 from pathlib     import Path
 from enum        import StrEnum, auto, EnumMeta
 from typing      import Final
@@ -117,6 +117,25 @@ class Qsq(StrEnum, metaclass = QsqMeta):
                 return 'High'
             case Qsq.none:
                 return 'None'
+    # --------------------------
+    @cached_property
+    def color(self) -> str:
+        '''
+        Color used for plots
+        '''
+        match self:
+            case Qsq.low:
+                return 'red'
+            case Qsq.central:
+                return 'blue'
+            case Qsq.jpsi:
+                return 'black'
+            case Qsq.psi2:
+                return 'orange'
+            case Qsq.high:
+                return 'green'
+            case Qsq.none:
+                raise NotImplementedError(f'color not defined for {self}')
     # --------------------------
     def __str__(self):
         return self.value
