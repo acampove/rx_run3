@@ -49,7 +49,8 @@ Use at least one space between the code and the return statement as in:
 
 # Imports
 
-When importing make sure that the `import` statements come first, then the
+- DO NOT use imports inside functions. All the imports must be at the beggining of the module
+- When importing make sure that the `import` statements come first, then the
 `from` ones, as in:
 
 ```python
@@ -120,6 +121,15 @@ class User(BaseModel):
     age: int
     '''The user's age in years.'''
 ```
+
+- Use docstring also for constants. They should explain why you need them and what they are, e.g.:
+
+```python
+_MAX_CPU : Final[int] = 4
+'''Maximum allowed number of CPUS'''
+```
+
+do not use comments AND docstrings to document constants. Use only docstrings.
 
 # Separation between methods, functions, etc
 
