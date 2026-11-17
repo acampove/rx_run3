@@ -9,10 +9,16 @@ from enum        import StrEnum, auto, EnumMeta
 from typing      import Final
 from dmu.generic import utilities as gut
 
-_MAX_QSQ : Final[float] = 100e6 # Largest q2 value that makes sense
-_REGEX   : Final[str  ] = r'\((\w+)\s+>\s+(\d+)\)\s+&&\s+\((\w+)\s+<\s+(\d+)\)' # Used to extract bounds from q2 cut strings
+_MAX_QSQ : Final[float] = 100e6
+'''Largest q2 value that makes sense'''
+
+_REGEX   : Final[str  ] = r'\((\w+)\s+>\s+(\d+)\)\s+&&\s+\((\w+)\s+<\s+(\d+)\)'
+'''Used to extract bounds from q2 cut strings'''
 # -----------------------
 class QsqMeta[T : Qsq](EnumMeta):
+    '''
+    Metaclass for Qsq, needed to implement class methods
+    '''
     @property
     def rare(cls : T) -> list['Qsq']:
         '''
@@ -141,6 +147,9 @@ class Qsq(StrEnum, metaclass = QsqMeta):
         return self.value
 # -----------------------
 class QsqDefMeta[T : Qsq](EnumMeta):
+    '''
+    Metaclass for QsqDef, needed to implement class methods
+    '''
     @property
     def physical(cls : T) -> list['QsqDef']:
         '''
