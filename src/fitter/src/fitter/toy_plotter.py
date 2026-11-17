@@ -20,6 +20,8 @@ from pydantic     import RootModel
 from dmu.generic  import Serializable
 from dmu.plotting import Plotter1D
 from dmu.stats    import ToyStatistic
+from functools    import cached_property
+from rx_common    import Project
 
 log=LogStore.add_logger('fitter:toy_plotter')
 _TOY_INDEX : Final[str] = 'Toy' # Name of column identifying different fits
@@ -33,6 +35,17 @@ class ParameterInfo(RootModel[dict[ToyStatistic,float]], frozen = True, strict =
     Class representing parameter information, each entry represents a statistic associated to parameter
     (e.g. mean) to its value
     '''
+    # ------------------------------
+    @cached_property
+    def bias(self) -> float:
+        '''
+        Difference in percent between generated value and median across toys
+        '''
+        med = self.root[ToyStatistic.median   ]
+        gen = self.root[ToyStatistic.generated]
+
+        return 100 * (med - gen) / gen
+    # ------------------------------
     def __str__(self) -> str:
         '''
         Returns
@@ -46,6 +59,20 @@ class ToySummary(RootModel[dict[str,ParameterInfo]], Serializable, frozen = True
     '''
     Class meant to store summary of toy fits
     '''
+    # ----------------------
+    @cached_property
+    def project(self) -> Project:
+        '''
+        Project associated to current toy summary
+        '''
+        for proj in Project:
+            if f'{proj}_val' not in self.root:
+                continue
+
+            return proj
+
+        raise ValueError(f'Project not found for current fit summary:\n {self}')
+    # ----------------------
     def __str__(self) -> str:
         '''
         Returns
