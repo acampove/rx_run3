@@ -27,7 +27,8 @@ from fitter      import FitSummary
 from fitter      import YieldGrid
 from systematics import SystematicsCalculator
 
-from .toy_fits   import plot_toys, save_grid_plot, get_signal_grid
+from .toy_fits    import plot_toys, save_grid_plot, get_signal_grid
+from .systematics import collect_systematics
 
 app = typer.Typer(
     help            = __doc__,
@@ -505,6 +506,76 @@ def plot_all_toys(
                     proj = this_proj,
                     q2bin= this_q2bin,
                     syst = this_syst)
+# ----------------------
+# Color associated to each q2bin in the systematic plots
+_SYS_Q2BIN_COLOR : Final[dict[str, str]] = {
+    'low'    : 'red',
+    'central': 'blue',
+}
+
+# Transparency of bars in the systematic plots
+_SYS_Q2BIN_ALPHA : Final[float] = 0.8
+
+# Fixed y-axis range (in percent) for the systematic plots
+_SYS_PLOT_YRANGE : Final[tuple[float, float]] = (-2., 2.)
+
+
+@app.command()
+def plot_systematics() -> None:
+    '''
+    Used to make plots and tables of systematics
+    '''
+    import matplotlib.pyplot as plt
+
+    df = collect_systematics()
+
+    out_dir = _ANADIR / 'toys/summary'
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    for project, df_proj in df.groupby(by = 'proj'):
+        proj = Project(project)
+
+        # Skip nominal entries, they are not a systematic variation
+        sys_list : list[Systematic] = [
+            Systematic(s) for s in df_proj['syst'].unique() if not Systematic(s).is_nominal]
+        sys_labels : list[str] = [s.latex for s in sys_list]
+
+        # Index by systematic, one column per q2bin
+        pivot = df_proj.pivot_table(
+            index = 'syst',
+            columns = 'q2bin',
+            values = 'value',
+            aggfunc = 'first').reindex(sys_list)
+
+        q2bins : list[str] = [c for c in pivot.columns if c in _SYS_Q2BIN_COLOR]
+
+        fig, ax = plt.subplots(figsize=(15, 10))
+
+        x_pos : list[float] = list(range(len(sys_list)))
+        width : float = 0.8 / max(len(q2bins), 1)
+        offsets : list[float] = [(i - (len(q2bins) - 1) / 2) * width for i in range(len(q2bins))]
+
+        for off, q2bin in zip(offsets, q2bins, strict = True):
+            ax.bar(
+                [x + off for x in x_pos],
+                pivot[q2bin].fillna(0.),
+                width = width,
+                label = q2bin.title(),
+                color = _SYS_Q2BIN_COLOR[q2bin],
+                alpha = _SYS_Q2BIN_ALPHA)
+
+        ax.set_xticks(x_pos)
+        ax.set_xticklabels(sys_labels, rotation=20, ha='right')
+        ax.set_ylabel('Systematic Effect [%]')
+        ax.set_title(f'Systematics for {proj.latex}')
+        ax.set_ylim(*_SYS_PLOT_YRANGE)
+        ax.axhline(0., color='k', linewidth=0.5)
+        ax.legend(title=r'$q^2$ bin')
+        ax.grid(axis='y', linestyle='--', alpha=0.5)
+
+        plt.tight_layout()
+        plt.savefig(out_dir / f'systematics_{proj}.png', dpi=300)
+        plt.close(fig)
 # ----------------------
 if __name__ == '__main__':
     app()
