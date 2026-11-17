@@ -2,6 +2,7 @@
 Module holding enums needed for fitting models
 '''
 
+from functools import cached_property
 from rx_common import MisID
 from rx_common import Brem
 from rx_common import Region
@@ -231,3 +232,30 @@ class Systematic(StrEnum):
     def is_nominal(self) -> bool:
         '''True if nominal model'''
         return self.name.endswith('_nominal')
+    # --------------------------------
+    @cached_property
+    def latex(self) -> str:
+        '''
+        Latex string for current systematic
+        needed for plots, etc
+        '''
+        match self:
+            case Systematic.rk_nominal | Systematic.rkst_nominal:
+                return 'Nominal'
+            case Systematic.rk_mm_sig:
+                return r'$\sigma^{\text{signal model}}_{\mu\mu}(R_K)$'
+            case Systematic.rk_ee_sig:
+                return r'$\sigma^{\text{signal model}}_{ee}(R_K)$'
+            case Systematic.rkst_mm_sig:
+                return r'$\sigma^{\text{signal model}}_{\mu\mu}(R_K^{*})$'
+            case Systematic.rkst_ee_sig:
+                return r'$\sigma^{\text{signal model}}_{ee}(R_K^{*})$'
+            case Systematic.rk_mm_cmb:
+                return r'$\sigma^{\text{combinatorial}}_{\mu\mu}(R_K)$'
+            case Systematic.rk_ee_cmb | Systematic.rk_ee_cmb_ss:
+                return r'$\sigma^{\text{combinatorial}}_{ee}(R_K)$'
+            case Systematic.rkst_mm_cmb:
+                return r'$\sigma^{\text{combinatorial}}_{\mu\mu}(R_K^{*})$'
+            case Systematic.rkst_ee_cmb | Systematic.rkst_ee_cmb_ss:
+                return r'$\sigma^{\text{combinatorial}}_{ee}(R_K^{*})$'
+# --------------------------------
