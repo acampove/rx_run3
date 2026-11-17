@@ -5,6 +5,7 @@ provided by this project
 import os
 import typer
 import pandas as pnd
+import matplotlib.pyplot as plt
 
 from zfit.loss   import ExtendedUnbinnedNLL
 from contextlib  import ExitStack
@@ -507,30 +508,46 @@ def plot_all_toys(
                     q2bin= this_q2bin,
                     syst = this_syst)
 # ----------------------
-# Color associated to each q2bin in the systematic plots
 _SYS_Q2BIN_COLOR : Final[dict[str, str]] = {
     'low'    : 'red',
     'central': 'blue',
 }
+'''Color associated to each q2bin in the systematic plots'''
 
-# Transparency of bars in the systematic plots
-_SYS_Q2BIN_ALPHA : Final[float] = 0.8
+_SYS_Q2BIN_ALPHA : Final[float] = 0.7
+'''Transparency of bars in the systematic plots'''
 
-# Fixed y-axis range (in percent) for the systematic plots
-_SYS_PLOT_YRANGE : Final[tuple[float, float]] = (-2., 2.)
+_SYS_PLOT_XRANGE : Final[tuple[float, float]] = (-2., 2.)
+'''Fixed x-axis range (in percent) for the systematic plots'''
 
+_SYS_PLOT_FIGSIZE : Final[tuple[float, float]] = (12., 10.)
+'''Figure size for the systematic plots'''
 
+_SYS_BAR_SLOT : Final[float] = 0.8
+'''Fraction of a slot occupied by a single bar within a group'''
+
+_SYS_PLOT_DPI : Final[int] = 300
+'''Resolution in DPI used to save the systematic plots'''
+
+_SYS_ZERO_LINE_WIDTH : Final[float] = 0.5
+'''Line width of the zero line in the systematic plots'''
+
+_SYS_PLOT_DIR : Final[str] = 'toys/summary'
+'''Path under ANADIR where systematic plots are saved'''
+# ----------------------
 @app.command()
 def plot_systematics() -> None:
     '''
     Used to make plots and tables of systematics
+
+    Returns
+    ----------------
+    One horizontal bar plot per project, saved under {ANADIR}/toys/summary
     '''
-    import matplotlib.pyplot as plt
 
-    df = collect_systematics()
-
-    out_dir = _ANADIR / 'toys/summary'
-    out_dir.mkdir(parents=True, exist_ok=True)
+    df      = collect_systematics()
+    out_dir = _ANADIR / _SYS_PLOT_DIR
+    out_dir.mkdir(parents = True, exist_ok = True)
 
     for project, df_proj in df.groupby(by = 'proj'):
         proj = Project(project)
@@ -542,39 +559,39 @@ def plot_systematics() -> None:
 
         # Index by systematic, one column per q2bin
         pivot = df_proj.pivot_table(
-            index = 'syst',
+            index   = 'syst',
             columns = 'q2bin',
-            values = 'value',
+            values  = 'value',
             aggfunc = 'first').reindex(sys_list)
 
         q2bins : list[str] = [c for c in pivot.columns if c in _SYS_Q2BIN_COLOR]
 
-        fig, ax = plt.subplots(figsize=(15, 10))
+        fig, ax = plt.subplots(figsize = _SYS_PLOT_FIGSIZE)
 
-        x_pos : list[float] = list(range(len(sys_list)))
-        width : float = 0.8 / max(len(q2bins), 1)
-        offsets : list[float] = [(i - (len(q2bins) - 1) / 2) * width for i in range(len(q2bins))]
+        y_pos   : list[float] = list(range(len(sys_list)))
+        height  : float       = _SYS_BAR_SLOT / max(len(q2bins), 1)
+        offsets : list[float] = [(i - (len(q2bins) - 1) / 2) * height for i in range(len(q2bins))]
 
         for off, q2bin in zip(offsets, q2bins, strict = True):
-            ax.bar(
-                [x + off for x in x_pos],
+            ax.barh(
+                [y + off for y in y_pos],
                 pivot[q2bin].fillna(0.),
-                width = width,
-                label = q2bin.title(),
-                color = _SYS_Q2BIN_COLOR[q2bin],
-                alpha = _SYS_Q2BIN_ALPHA)
+                height = height,
+                label  = q2bin.title(),
+                color  = _SYS_Q2BIN_COLOR[q2bin],
+                alpha  = _SYS_Q2BIN_ALPHA)
 
-        ax.set_xticks(x_pos)
-        ax.set_xticklabels(sys_labels, rotation=20, ha='right')
-        ax.set_ylabel('Systematic Effect [%]')
+        ax.set_yticks(y_pos)
+        ax.set_yticklabels(sys_labels)
+        ax.set_xlabel('Systematic Effect [%]')
         ax.set_title(f'Systematics for {proj.latex}')
-        ax.set_ylim(*_SYS_PLOT_YRANGE)
-        ax.axhline(0., color='k', linewidth=0.5)
-        ax.legend(title=r'$q^2$ bin')
-        ax.grid(axis='y', linestyle='--', alpha=0.5)
+        ax.set_xlim(*_SYS_PLOT_XRANGE)
+        ax.axvline(0., color = 'k', linewidth = _SYS_ZERO_LINE_WIDTH)
+        ax.legend(title = r'$q^2$ bin')
+        ax.grid(axis = 'x', linestyle = '--')
 
         plt.tight_layout()
-        plt.savefig(out_dir / f'systematics_{proj}.png', dpi=300)
+        plt.savefig(out_dir / f'systematics_{proj}.png', dpi = _SYS_PLOT_DPI)
         plt.close(fig)
 # ----------------------
 if __name__ == '__main__':
