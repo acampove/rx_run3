@@ -75,6 +75,45 @@ class Model(StrEnum):
     voigt       = auto()
     qgauss      = auto()
     cauchy      = auto()
+    # -------------------------------------
+    @property
+    def latex(self) -> str:
+        '''
+        Latex associated to fitting model
+        '''
+        match self:
+            case Model.fermi_dirac:
+                return 'Fermi-Dirac'
+            case Model.ipatia:
+                return 'Ipatia'
+            case Model.exp:
+                return 'Exponential'
+            case Model.hypexp:
+                return 'Hyperbolic exponential'
+            case Model.modexp:
+                return 'Modified exponential'
+            case Model.pol1:
+                return 'Polynomial $1^{st}$ order'
+            case Model.pol2:
+                return 'Polynomial $2^{nd}$ order'
+            case Model.pol3:
+                return 'Polynomial $3^{rd}$ order'
+            case Model.cbr:
+                return 'Crystal Ball (right)'
+            case Model.cbl:
+                return 'Crystal Ball (left)'
+            case Model.suj:
+                return 'Johnson SU'
+            case Model.gauss:
+                return 'Gaussian'
+            case Model.dscb:
+                return 'Double Crystal Ball'
+            case Model.voigt:
+                return 'Voigt'
+            case Model.qgauss:
+                return 'Quasi-Gaussian'
+            case Model.cauchy:
+                return 'Cauchy'
 # --------------------------
 class KDEModel(StrEnum):
     '''
