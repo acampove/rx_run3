@@ -13,7 +13,8 @@ saving:
     plt_dir : plots/2d/ep_em_momentum
 selection:
   cuts:
-    bdt : mva_cmb > 0.95 && mva_prc > 0.80
+    cmb : mva_cmb > 0.95
+    prc : mva_prc > 0.80
 general:
     size : [15, 10]
 plots_2d:

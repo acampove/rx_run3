@@ -5,7 +5,8 @@ saving:
     plt_dir : plots/2d/mass_q2/high_q2
 selection:
   cuts:
-    bdt    : 'true'
+    cmb    : 'true'
+    prc    : 'true'
     mass   : 'true'
 general:
     size : [15, 10]
