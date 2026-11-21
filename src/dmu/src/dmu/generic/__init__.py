@@ -3,6 +3,7 @@ from .mode               import Mode
 from .version_management import get_last_version
 from .version_management import NoVersions
 from .pydantic_mixings   import Serializable, Patchable
+from .pydantic_utilities import available_configs
 from .pydantic_protocols import GridProtocol, NodeProtocol, NodeLocProtocol
 from .regular_graph      import RegularGraphMaker, RegularGraph, LinkedNode
 
@@ -23,4 +24,5 @@ __all__ = [
     'NoVersions',
     'GridProtocol',
     'HashableModel',
-    'UnpackerModel']
+    'UnpackerModel',
+    'available_configs']
