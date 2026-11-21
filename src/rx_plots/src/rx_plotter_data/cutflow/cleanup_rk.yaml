@@ -23,12 +23,12 @@ styling: &style
 general:
   size : [15, 10]
 selection:
-  cmb       : (1)
-  prc       : (1)
-  hop       : (1)
-  cascade   : (1)
-  jpsi_misid: (1)
-  mass      : (1)
+  cmb       : 'true'
+  prc       : 'true'
+  hop       : 'true'
+  cascade   : 'true'
+  jpsi_misid: 'true'
+  mass      : 'true'
 definitions:
   otk_mas : B_VTXISO_B_OneTrack_DChi2Vtx_9p0_Smallest_DELTACHI2_MASS
   ttk_mas : B_VTXISO_B_TwoTracks_DChi2Vtx_9p0_Smallest_DELTACHI2_MASS

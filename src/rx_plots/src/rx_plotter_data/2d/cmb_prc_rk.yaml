@@ -1,8 +1,8 @@
 # Config used to make 2D plots of BDT vs q2
 
 selection:
-  cmb : (1)
-  prc : (1)
+  cmb : 'true'
+  prc : 'true'
 saving:
   plt_dir : plots/2d/cmb_prc
 general:

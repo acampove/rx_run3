@@ -4,10 +4,10 @@ general:
   size : [12, 8]
 definitions: {}
 selection:
-  q2      : (1)
-  mass    : (1)
+  q2      : 'true'
+  mass    : 'true'
 cutflow:
-  'none'  : (1)
+  'none'  : 'true'
   '5150'  : B_const_mass_M > 5150
   '5170'  : B_const_mass_M > 5170
   '5200'  : B_const_mass_M > 5200

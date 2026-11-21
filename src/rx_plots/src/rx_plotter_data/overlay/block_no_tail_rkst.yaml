@@ -3,7 +3,7 @@ general:
 definitions: {}
 selection:
   no_tail : B_const_mass_M > 5160
-  mass    : (1)
+  mass    : 'true'
 saving:
   plt_dir : overlay/block_no_tail
 cutflow:

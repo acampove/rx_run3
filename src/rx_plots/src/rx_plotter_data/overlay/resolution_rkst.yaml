@@ -3,9 +3,9 @@ general:
 definitions: {}
 selection:
   no_tail : B_const_mass_M > 5160
-  mass    : (1)
+  mass    : 'true'
 cutflow:
-  Run3            : (1)
+  Run3            : 'true'
   Emulate Run 1&2 : L1_PT >  2500 && nPVs < 4
 mass_binning:
     jpsi : [4500, 6000, 60]

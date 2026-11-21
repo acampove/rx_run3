@@ -17,21 +17,21 @@ general:
 selection :
   cmb     : mva_cmb > 0.8
   prc     : mva_prc > 0.8
-  mass    : (1)
+  mass    : 'true'
 veto : &cuts
 cutflow:
   low :
-    None           : (1)
+    None           : 'true'
   central:
-    None             : (1)
+    None             : 'true'
     $M_{DTF}^{J/\psi}$ veto   : "TMath::Abs(B_const_mass_M       - 5280) > 200"
     $M_{DTF}^{\psi(2S)}$ veto : "TMath::Abs(B_const_mass_psi2S_M - 5280) > 100"
   jpsi:
-    None           : (1)
+    None           : 'true'
   psi2:
-    None           : (1)
+    None           : 'true'
   high:
-    None        : (1)
+    None        : 'true'
 saving:
   plt_dir : cutflow/ss_shape
 plots:

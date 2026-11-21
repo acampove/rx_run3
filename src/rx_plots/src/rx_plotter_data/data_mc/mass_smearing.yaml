@@ -3,7 +3,7 @@
 general:
   size : [15, 10]
 selection:
-  q2 : (1)
+  q2 : 'true'
 plots:
   Jpsi_Mass:
     binning    : [2300, 3700, 40]

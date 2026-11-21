@@ -3,7 +3,7 @@
 general:
   size : [15, 10]
 selection :
-  q2 : (1)
+  q2 : 'true'
 comparison:
   Original:
     vars:

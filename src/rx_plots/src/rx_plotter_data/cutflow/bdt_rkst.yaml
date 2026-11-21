@@ -46,12 +46,12 @@ styling: &style
 general:
   size : [15, 10]
 selection :
-  cmb     : (1)
-  prc     : (1)
-  mass    : (1)
+  cmb     : 'true'
+  prc     : 'true'
+  mass    : 'true'
 cutflow:
   low :
-    None      : (1)
+    None      : 'true'
     cmb > 0.3 : mva_cmb > 0.3
     cmb > 0.5 : mva_cmb > 0.5
     cmb > 0.6 : mva_cmb > 0.6
@@ -59,7 +59,7 @@ cutflow:
     prc > 0.5 : mva_cmb > 0.6 && mva_prc > 0.5
     prc > 0.6 : mva_cmb > 0.6 && mva_prc > 0.6
   central:
-    None      : (1)
+    None      : 'true'
     cmb > 0.6 : mva_cmb > 0.6
     cmb > 0.8 : mva_cmb > 0.8
     cmb > 0.95: mva_cmb > 0.95
@@ -67,7 +67,7 @@ cutflow:
     prc > 0.4 : mva_cmb > 0.95 && mva_prc > 0.4
     prc > 0.6 : mva_cmb > 0.95 && mva_prc > 0.6
   jpsi:
-    None      : (1)
+    None      : 'true'
     cmb > 0.6 : mva_cmb > 0.6
     cmb > 0.8 : mva_cmb > 0.8
     cmb > 0.95: mva_cmb > 0.95
@@ -75,7 +75,7 @@ cutflow:
     prc > 0.4 : mva_cmb > 0.95 && mva_prc > 0.4
     prc > 0.6 : mva_cmb > 0.95 && mva_prc > 0.6
   psi2:
-    None      : (1)
+    None      : 'true'
     cmb > 0.6 : mva_cmb > 0.6
     cmb > 0.8 : mva_cmb > 0.8
     cmb > 0.95: mva_cmb > 0.95
@@ -83,7 +83,7 @@ cutflow:
     prc > 0.4 : mva_cmb > 0.95 && mva_prc > 0.4
     prc > 0.6 : mva_cmb > 0.95 && mva_prc > 0.6
   high:
-    None      : (1)
+    None      : 'true'
     cmb > 0.4 : mva_cmb > 0.4
     cmb > 0.6 : mva_cmb > 0.6
     cmb > 0.8 : mva_cmb > 0.8

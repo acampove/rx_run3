@@ -6,10 +6,10 @@
 saving:
     plt_dir : plots/2d/ep_em_pide
 selection:
-  pid_l : (1)
-  cmb   : (1)
-  prc   : (1)
-  q2    : (1)
+  pid_l : 'true'
+  cmb   : 'true'
+  prc   : 'true'
+  q2    : 'true'
 general:
     size : [15, 10]
 plots_2d:

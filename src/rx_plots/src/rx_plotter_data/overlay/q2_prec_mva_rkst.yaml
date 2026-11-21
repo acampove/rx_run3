@@ -4,9 +4,9 @@
 general:
   size : [12, 8]
 selection:
-  bdt  : (1)
-  q2   : (1)
-  mass : (1)
+  bdt  : 'true'
+  q2   : 'true'
+  mass : 'true'
 cutflow:
   '0.00-0.15' : mva_prc > 0.00 && mva_prc < 0.15
   '0.15-0.30' : mva_prc > 0.15 && mva_prc < 0.30

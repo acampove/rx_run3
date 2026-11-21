@@ -4,9 +4,9 @@ styling: &sty
 general:
   size : [15, 10]
 selection:
-  cmb      : (1)
-  prc      : (1)
-  kst_mass : (1)
+  cmb      : 'true'
+  prc      : 'true'
+  kst_mass : 'true'
   mas      : B_const_mass_M > 5250 && B_const_mass_M < 5300
 cutflow:
   Block 1: block == 1

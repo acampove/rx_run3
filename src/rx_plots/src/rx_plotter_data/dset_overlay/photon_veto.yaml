@@ -12,8 +12,8 @@ datasets:
 selection:
   extra: L1_BREMHYPOAREA == 2 && L2_BREMHYPOAREA == 2
   mass : B_const_mass_M > 5180
-  prc  : (1)
-  cmb  : (1)
+  prc  : 'true'
+  cmb  : 'true'
 general:
   size : [15, 10]
 plots:

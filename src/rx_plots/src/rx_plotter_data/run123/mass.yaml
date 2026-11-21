@@ -20,9 +20,9 @@ input:
   sample : Bu_Kee_eq_btosllball05_DPC
   trigger: Hlt2RD_BuToKpEE_MVA
 cuts: # Do not call this section 'selection'. The Plotter class would pick that up
-  bdt : (1)
-  q2  : (1)
-  mass: (1)
+  bdt : 'true'
+  q2  : 'true'
+  mass: 'true'
 general:
   size : [15, 10]
 comparison:
