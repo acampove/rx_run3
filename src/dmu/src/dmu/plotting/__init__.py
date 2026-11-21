@@ -5,6 +5,7 @@ from .band       import BandPlotter
 from .band       import BandPlotterConf
 from .config     import DsetOverlayConf, Dataset, PlotConf
 from .config     import OverlayConf
+from .config     import Config2D, Axis2DConf
 
 __all__ = [
     'Style',
@@ -16,4 +17,6 @@ __all__ = [
     'MissingVariable',
     'BandPlotter',
     'Plotter1D',
-    'Plotter2D']
+    'Plotter2D',
+    'Config2D',
+    'Axis2DConf']

@@ -3,11 +3,11 @@ Module with tests for the 2D plotting config
 '''
 import pytest
 
-from typing     import Final
-from dmu        import LogStore
-from rx_plotter import Config2D
+from typing      import Final
+from dmu         import LogStore
+from dmu.plotting import Config2D
 
-log=LogStore.add_logger('rx_plotter:test_cfg_2d')
+log=LogStore.add_logger('dmu:plotting:test_config_2d')
 
 _CONFIG_LOCATIONS : Final[list[str]] = [
     '2d/mass_q2_rk.yaml',
