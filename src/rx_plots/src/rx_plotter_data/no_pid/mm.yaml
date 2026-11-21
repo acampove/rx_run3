@@ -1,10 +1,8 @@
 general:
   size : [15, 10]
 selection:
-  max_ran_entries : 50000
-  cuts:
-    pide : L1_PIDmu > 0 && L2_PIDmu > 0
-    pidk : H_PID_K > -2
+  pide : L1_PIDmu > 0 && L2_PIDmu > 0
+  pidk : H_PID_K > -2
 plots:
   L1_PIDmu : &lep_pid
     binning : [-15,+15, 30]
