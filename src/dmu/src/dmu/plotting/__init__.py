@@ -5,7 +5,7 @@ from .band       import BandPlotter
 from .band       import BandPlotterConf
 from .config     import DsetOverlayConf, Dataset, PlotConf
 from .config     import OverlayConf
-from .config     import Config2D, Axis2DConf
+from .config     import Config2D, Axis2DConf, SavingConf, GenericConf, BinningConf, Plot2DConf
 
 __all__ = [
     'Style',
@@ -19,4 +19,8 @@ __all__ = [
     'Plotter1D',
     'Plotter2D',
     'Config2D',
-    'Axis2DConf']
+    'Axis2DConf',
+    'SavingConf',
+    'GenericConf',
+    'BinningConf',
+    'Plot2DConf']

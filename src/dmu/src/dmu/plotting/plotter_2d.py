@@ -1,44 +1,49 @@
 '''
 Module containing Plotter2D class
 '''
-from typing import Union
-
 import hist
 import numpy
 import mplhep
 import matplotlib.pyplot as plt
 
-from hist               import Hist
-from ROOT               import RDF
-from matplotlib.colors  import LogNorm
-from dmu                import LogStore
-from .plotter           import Plotter
+from pathlib           import Path
+from matplotlib.colors import LogNorm
+from hist              import Hist
+from ROOT              import RDF
+from dmu               import LogStore
+from .config           import Config2D, Plot2DConf
 
-log = LogStore.add_logger('dmu:plotting:Plotter2D')
+log=LogStore.add_logger('dmu:plotting:Plotter2D')
 # --------------------------------------------
-class Plotter2D(Plotter):
+class Plotter2D:
     '''
-    Class used to plot columns in ROOT dataframes
+    Class used to plot columns in a ROOT dataframe.
+
+    The dataframe is expected to already be filtered and to contain all
+    needed columns; this class is responsible for plotting only
     '''
     # --------------------------------------------
-    def __init__(self, rdf=None, cfg=None):
+    def __init__(self, rdf : RDF.RNode, cfg : Config2D):
         '''
         Parameters:
 
-        d_rdf (dict): Dictionary mapping the kind of sample with the ROOT dataframe
-        cfg   (dict): Dictionary with configuration, e.g. binning, ranges, etc
+        rdf : ROOT dataframe, already filtered and with all needed columns
+        cfg : Configuration holding binning, ranges, etc
         '''
-
-        super().__init__({'single_rdf' : rdf}, cfg)
-        self._rdf : RDF.RNode = self._d_rdf['single_rdf']
-
-        self._wgt : numpy.ndarray
+        self._cfg : Config2D = cfg
+        self._rdf : RDF.RNode = rdf
+    # --------------------------------------------
+    def _get_fig_size(self) -> tuple[int,int]:
+        '''
+        Will read the figure size from the config
+        '''
+        return self._cfg.general.size
     # --------------------------------------------
     def _get_axis(self, var : str):
-        [minx, maxx, nbins] = self._cfg['axes'][var]['binning']
-        label               = self._cfg['axes'][var][  'label']
+        binning = self._cfg.axes[var].binning
+        label   = self._cfg.axes[var].label
 
-        axis = hist.axis.Regular(nbins, minx, maxx, name=label, label=label)
+        axis = hist.axis.Regular(binning.n_bins, binning.low, binning.high, name=label, label=label)
 
         return axis
     # --------------------------------------------
@@ -49,7 +54,7 @@ class Plotter2D(Plotter):
 
         return arr_x, arr_y
     # --------------------------------------------
-    def _get_dataset_weights(self, wgt_name : Union[str, None]) -> Union[numpy.ndarray, None]:
+    def _get_dataset_weights(self, wgt_name : str|None) -> numpy.ndarray|None:
         if wgt_name is None:
             log.debug('Skipping weights')
             return None
@@ -59,15 +64,15 @@ class Plotter2D(Plotter):
 
         return arr_wgt
     # --------------------------------------------
-    def _plot_vars(self, varx : str, vary : str, wgt_name : str, use_log : bool) -> None:
-        log.info(f'Plotting {varx} vs {vary} with weights {wgt_name}')
+    def _plot_vars(self, plot : Plot2DConf) -> None:
+        log.info(f'Plotting {plot.varx} vs {plot.vary} with weights {plot.wgt}')
 
-        ax_x         = self._get_axis(varx)
-        ax_y         = self._get_axis(vary)
-        arr_x, arr_y = self._get_data(varx, vary)
+        ax_x         = self._get_axis(plot.varx)
+        ax_y         = self._get_axis(plot.vary)
+        arr_x, arr_y = self._get_data(plot.varx, plot.vary)
 
-        arr_w = self._get_dataset_weights(wgt_name)
-        hst   = Hist(ax_x, ax_y)
+        arr_w = self._get_dataset_weights(plot.wgt)
+        hst   = Hist(ax_x, ax_y) # type: ignore[bad-argument-type]
         hst.fill(arr_x, arr_y, weight=arr_w)
 
         if hst.values().sum() == 0:
@@ -75,10 +80,32 @@ class Plotter2D(Plotter):
             mplhep.hist2dplot(hst)
             return
 
-        if use_log:
+        if plot.log:
             mplhep.hist2dplot(hst, norm=LogNorm())
         else:
             mplhep.hist2dplot(hst)
+    # --------------------------------------------
+    def _save_plot(self, name : str, fig : plt.Figure) -> Path:
+        '''
+        Parameters
+        -----------------
+        name (str)       : Name of the output file
+        fig (Figure)     : Figure where the plot is drawn
+
+        Returns
+        -----------------
+        Path to the saved plot
+        '''
+        plt_dir = Path(self._cfg.saving.plt_dir)
+        plt_dir.mkdir(parents=True, exist_ok=True)
+
+        plot_path = plt_dir / f'{name}.png'
+        log.info(f'Saving to: {plot_path}')
+        plt.tight_layout()
+        plt.savefig(plot_path)
+        plt.close(fig)
+
+        return plot_path
     # --------------------------------------------
     def run(self):
         '''
@@ -86,8 +113,8 @@ class Plotter2D(Plotter):
         '''
 
         fig_size = self._get_fig_size()
-        for [varx, vary, wgt_name, plot_name, use_log] in self._cfg['plots_2d']:
+        for plot in self._cfg.plots_2d:
             fig, _= plt.subplots(figsize=fig_size)
-            self._plot_vars(varx, vary, wgt_name, use_log)
-            self._save_plot(var=plot_name, fig=fig)
+            self._plot_vars(plot)
+            self._save_plot(name=plot.name, fig=fig)
 # --------------------------------------------

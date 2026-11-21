@@ -1,17 +1,15 @@
 '''
 Module containing tests for 2D plotter class
 '''
-from importlib.resources      import files
-
-import yaml
-import numpy
 import mplhep
+import numpy
 import pytest
 import matplotlib.pyplot as plt
 
-from ROOT                     import RDF
-from dmu.logging.log_store    import LogStore
-from dmu.plotting.plotter_2d  import Plotter2D as Plotter
+from pathlib    import Path
+from ROOT       import RDF
+from dmu        import LogStore
+from dmu.plotting import Config2D, Axis2DConf, SavingConf, GenericConf, Plotter2D, Plot2DConf, BinningConf
 
 #---------------------------------------
 @pytest.fixture(scope='session', autouse=True)
@@ -21,17 +19,12 @@ def _initialize():
     '''
     plt.style.use(mplhep.style.LHCb2)
 
-    LogStore.set_level('dmu:plotting:Plotter', 10)
+    LogStore.set_level('dmu:plotting:Plotter2D', 10)
 #---------------------------------------
-def _get_rdf(kind : str, test : str, nentries : int = 10_000):
+def _get_rdf(kind : str, nentries : int = 10_000):
     '''
     kind (str): "class A" or "class B", equivalent to data or mc, but general
-    test (str): Identifies specific test
     '''
-
-    if test == 'high_stat':
-        nentries = 1_000_000
-
     d_data = {}
     if   kind == 'class A':
         d_data['x'] = numpy.random.normal(0, 1, size=nentries)
@@ -47,42 +40,42 @@ def _get_rdf(kind : str, test : str, nentries : int = 10_000):
 
     return rdf
 #---------------------------------------
-def _load_config(test : str):
+def _get_cfg(plt_dir : Path) -> Config2D:
     '''
-    test (str): Identifies specific test
+    Returns a config where every column used by the plots is already present
+    in the dataframe, with no selection nor definitions, as the plotter is
+    expected to only plot
     '''
-
-    cfg_path = files('dmu_data').joinpath(f'plotting/tests/{test}.yaml')
-    cfg_path = str(cfg_path)
-    with open(cfg_path, encoding='utf-8') as ifile:
-        cfg = yaml.safe_load(ifile)
-
-    return cfg
+    return Config2D(
+        saving   = SavingConf(plt_dir = plt_dir),
+        general  = GenericConf(size = (20, 10)),
+        plots_2d = [
+            Plot2DConf(varx='x', vary='y', wgt='weights', name='xy_wgt_lin', log=False),
+            Plot2DConf(varx='x', vary='y', wgt='weights', name='xy_wgt_log', log=True),
+            Plot2DConf(varx='x', vary='y', wgt=None,      name='xy_raw_lin', log=False),
+            Plot2DConf(varx='x', vary='y', wgt=None,      name='xy_raw_log', log=True)],
+        axes     = {
+            'x' : Axis2DConf(binning = BinningConf(low=-3.0, high=3.0, n_bins=40), label='x'),
+            'y' : Axis2DConf(binning = BinningConf(low=-5.0, high=8.0, n_bins=40), label='y')})
 #---------------------------------------
-def test_simple():
+def test_simple(tmp_path : Path):
     '''
     Tests for 2D plots
     '''
-    name    = '2d'
-    rdf     = _get_rdf(kind='class A', test='weights')
-    cfg_dat = _load_config(test=name)
-    out_path= cfg_dat['saving']['plt_dir']
-    cfg_dat['saving']['plt_dir'] = f'{out_path}/simple'
+    rdf = _get_rdf(kind='class A', nentries=10_000)
+    cfg = _get_cfg(plt_dir = tmp_path)
 
-    ptr=Plotter(rdf=rdf, cfg=cfg_dat)
+    ptr=Plotter2D(rdf=rdf, cfg=cfg)
     ptr.run()
 #---------------------------------------
-def test_empty_log():
+def test_empty_log(tmp_path : Path):
     '''
-    Tests plotting an empty dataset with log scale for z axis
+    Tests plotting an empty dataset with log scale
     '''
-    name    = '2d'
-    rdf     = _get_rdf(kind='class A', test='weights', nentries = 10)
-    rdf     = rdf.Filter('x!=x')
+    rdf = _get_rdf(kind='class A', nentries = 10)
+    rdf = rdf.Filter('x!=x')
 
-    cfg_dat = _load_config(test=name)
-    out_path= cfg_dat['saving']['plt_dir']
-    cfg_dat['saving']['plt_dir'] = f'{out_path}/empty_log'
+    cfg = _get_cfg(plt_dir = tmp_path)
 
-    ptr=Plotter(rdf=rdf, cfg=cfg_dat)
+    ptr=Plotter2D(rdf=rdf, cfg=cfg)
     ptr.run()
