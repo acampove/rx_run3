@@ -1,8 +1,7 @@
 saving:
     plt_dir : /tmp/tests/dmu/plotting
 selection:
-  cuts:
-    xlow : x > -1.5
+  xlow : x > -1.5
 definitions:
   z : x + y
 general:
