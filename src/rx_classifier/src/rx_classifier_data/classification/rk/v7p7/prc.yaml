@@ -51,9 +51,9 @@ hyper               :
 dataset :
   selection:
     bkg :
-      mass : (1)
+      mass : 'true'
     sig :
-      mass : (1)
+      mass : 'true'
   samples:
     sig :
       sample : Bu_Kee_eq_btosllball05_DPC

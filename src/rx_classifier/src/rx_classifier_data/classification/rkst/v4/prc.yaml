@@ -78,12 +78,12 @@ features:
 dataset :
   selection:
     bkg :
-      kst_mass : (1)
-      bdt      : (1)
-      mass     : (1)
+      kst_mass : 'true'
+      bdt      : 'true'
+      mass     : 'true'
     sig :
-      bdt      : (1)
-      mass     : (1)
+      bdt      : 'true'
+      mass     : 'true'
   samples:
     sig :
       sample : Bd_Kstee_eq_btosllball05_DPC

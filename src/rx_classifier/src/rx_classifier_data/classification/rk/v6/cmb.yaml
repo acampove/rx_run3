@@ -60,11 +60,11 @@ hyper               :
 dataset :
   selection:
     bkg :
-      bdt  : (1)
+      bdt  : 'true'
       mass : B_M > 5500
     sig :
-      bdt  : (1)
-      mass : (1)
+      bdt  : 'true'
+      mass : 'true'
   samples:
     sig :
       sample : Bu_Kee_eq_btosllball05_DPC # can be a list

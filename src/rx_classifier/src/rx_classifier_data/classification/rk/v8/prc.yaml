@@ -55,11 +55,11 @@ features:
 dataset :
   selection:
     bkg :
-      bdt  : (1)
-      mass : (1)
+      bdt  : 'true'
+      mass : 'true'
     sig :
-      bdt  : (1)
-      mass : (1)
+      bdt  : 'true'
+      mass : 'true'
   samples:
     sig :
       sample : Bu_Kee_eq_btosllball05_DPC

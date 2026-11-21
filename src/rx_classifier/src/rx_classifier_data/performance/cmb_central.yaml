@@ -10,13 +10,13 @@ samples: &samp
     trigger : rk_ee_os
     q2bin   : central
     selection :
-      bdt   : (1)
+      bdt   : 'true'
   background:
     name    : DATA*
     trigger : rk_ee_os
     q2bin   : central
     selection :
-      bdt   : (1)
+      bdt   : 'true'
       mass  : B_Mass > 5500
 
 plotting:

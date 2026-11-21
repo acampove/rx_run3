@@ -61,11 +61,11 @@ hyper               :
 dataset :
   selection:
     bkg :
-      bdt  : (1)
+      bdt  : 'true'
       mass : B_M > 5500
     sig :
-      bdt  : (1)
-      mass : (1)
+      bdt  : 'true'
+      mass : 'true'
   paths:
     main : main.yaml
     hop  : hop.yaml

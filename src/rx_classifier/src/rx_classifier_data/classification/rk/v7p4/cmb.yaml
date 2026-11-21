@@ -62,13 +62,13 @@ hyper               :
 dataset :
   selection:
     bkg :
-      bdt  : (1)
+      bdt  : 'true'
       q2   : q2 >  15000000 && q2_dtf < 22000000
       mass : B_Mass > 5500 # This selection will be applied before definitions
     sig :                            # Cannot be put in function of aliases
-      bdt  : (1)
+      bdt  : 'true'
       q2   : q2 >  15000000 && q2_dtf < 22000000
-      mass : (1)
+      mass : 'true'
   samples:
     sig :
       sample : Bu_Kee_eq_btosllball05_DPC # can be a list

@@ -80,12 +80,12 @@ features:
 dataset :
   selection:
     bkg :
-      bdt      : (1)
+      bdt      : 'true'
       kst_mass : 'TMath::Abs(Kst_M - 896) > 100'
       mass     : B_M > 5500 # This selection will be applied before definitions
     sig :                            # Cannot be put in function of aliases
-      bdt      : (1)
-      mass     : (1)
+      bdt      : 'true'
+      mass     : 'true'
   samples:
     sig :
       sample : Bd_Kstee_eq_btosllball05_DPC # can be a list

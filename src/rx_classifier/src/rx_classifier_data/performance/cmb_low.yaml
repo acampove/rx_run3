@@ -12,13 +12,13 @@ samples : &default
     trigger : rk_ee_os
     q2bin   : low
     selection :
-      bdt   : (1)
+      bdt   : 'true'
   background:
     name    : DATA*
     trigger : rk_ee_os
     q2bin   : low
     selection :
-      bdt   : (1)
+      bdt   : 'true'
       mass  : B_Mass > 5500
 plotting:
   title: Performance on low $q^2$ bin, for different classifiers

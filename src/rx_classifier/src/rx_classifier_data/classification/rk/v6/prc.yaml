@@ -52,7 +52,7 @@ dataset :
       mass : B_M < 5100
     sig :
       bdt  : mva_cmb > 0.6
-      mass : (1)
+      mass : 'true'
   samples:
     sig :
       sample : Bu_Kee_eq_btosllball05_DPC
