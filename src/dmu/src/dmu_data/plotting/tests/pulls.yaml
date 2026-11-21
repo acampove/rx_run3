@@ -2,7 +2,7 @@ saving:
   plt_dir: plotting/pluggins/pulls
 plots:
   x_pul:
-    binning   : [-4.0, 4.0, 60]
+    binning   : {low: -4.0, high: 4.0, n_bins: 60}
     labels    : ['x Pull', 'Entries']
     normalized: true
     styling:
@@ -11,7 +11,7 @@ plots:
         color    : blue
         alpha    : 0.3
   y_pul:
-    binning: [-4.0, 4.0, 60]
+    binning: {low: -4.0, high: 4.0, n_bins: 60}
     labels : ['y Pull', 'Normalized']
 plugin:
   pulls:

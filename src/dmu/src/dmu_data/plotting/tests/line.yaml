@@ -2,14 +2,14 @@ saving:
     plt_dir : tests/plotting/line
 plots:
     x :
-      binning : [-5.0, 8.0, 40]
+      binning : {low: -5.0, high: 8.0, n_bins: 40}
       title   : x distribution
       vline   :
-        x     : 0
+        x     : 0.0
         label : label
         ls    : --
         c     : blue
-        lw    : 1
+        lw    : 1.0
     y :
-      binning : [-5.0, 8.0, 40]
+      binning : {low: -5.0, high: 8.0, n_bins: 40}
       title   : y distribution

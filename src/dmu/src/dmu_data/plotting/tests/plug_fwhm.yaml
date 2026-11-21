@@ -2,23 +2,20 @@ saving:
     plt_dir : plotting/pluggins/fwhm
 plots:
     x :
-      binning : [-5.0, 8.0, 40]
+      binning : {low: -5.0, high: 8.0, n_bins: 40}
       title   : x distribution
     y :
-      binning : [-5.0, 8.0, 40]
+      binning : {low: -5.0, high: 8.0, n_bins: 40}
       title   : y distribution
 plugin:
   fwhm:
     x :
       plot   : true
-      obs    : [-2, 4]
-      plot   : true
+      obs    : [-2.0, 4.0]
       format : FWHM={:.3f}
-      add_std: True
+      add_std: true
     y :
       plot   : true
-      obs    : [-4, 8]
-      plot   : true
+      obs    : [-4.0, 8.0]
       format : FWHM={:.3f}
-      add_std: True
-
+      add_std: true

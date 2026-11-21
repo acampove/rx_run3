@@ -2,11 +2,11 @@ saving:
   plt_dir: plotting/pluggins/errors
 plots:
   x_unc:
-    binning   : [0, 100, 200]
-    labels    : ['$\delta(x)[\%]$', 'Entries']
+    binning   : {low: 0.0, high: 100.0, n_bins: 200}
+    labels    : ['$\\delta(x)[\\%]$', 'Entries']
     normalized: true
   x_err:
-    binning   : [0, 8.0, 60]
+    binning   : {low: 0.0, high: 8.0, n_bins: 60}
     labels    : ['x Error', 'Entries']
     normalized: true
     styling:
@@ -20,4 +20,4 @@ plugin:
       format : '{:.2f}'
     x_unc :
       format : '{:.2f}'
-      symbol : '\delta'
+      symbol : '\\delta'

@@ -6,15 +6,24 @@ definitions:
     z : 'x + y'
 plots:
     x :
-        binning    : [-5.0, 8.0, 40]
+        binning    :
+            low    : -5.0
+            high   : 8.0
+            n_bins : 40
         yscale     : 'linear'
         labels     : ['x', 'Entries']
     y :
-        binning    : [-5.0, 8.0, 40]
+        binning    :
+            low    : -5.0
+            high   : 8.0
+            n_bins : 40
         yscale     : 'linear'
         labels     : ['y', 'Entries']
     z :
-        binning    : [-5.0, 8.0, 40]
+        binning    :
+            low    : -5.0
+            high   : 8.0
+            n_bins : 40
         yscale     : 'linear'
         labels     : ['x + y', 'Normalized']
         normalized : true

@@ -3,10 +3,14 @@ saving:
 
 plots:
     x :
-        binning : [1, 1, 40]
+        binning :
+            quantile : 0.98
+            n_bins   : 40
         yscale  : 'linear'
         labels  : ['x', 'Entries']
     y :
-        binning : [1, 1, 40]
+        binning :
+            quantile : 0.98
+            n_bins   : 40
         yscale  : 'linear'
         labels  : ['y', 'Entries']

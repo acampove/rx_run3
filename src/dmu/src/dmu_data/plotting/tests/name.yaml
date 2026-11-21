@@ -3,12 +3,12 @@ saving:
 
 plots:
     x :
-        binning : [-5.0, 8.0, 40]
+        binning : {low: -5.0, high: 8.0, n_bins: 40}
         yscale  : 'linear'
         labels  : ['x', 'Entries']
         name    : 'xvar'
     y :
-        binning : [-5.0, 8.0, 40]
+        binning : {low: -5.0, high: 8.0, n_bins: 40}
         yscale  : 'linear'
         labels  : ['y', 'Entries']
         name    : 'yvar'
