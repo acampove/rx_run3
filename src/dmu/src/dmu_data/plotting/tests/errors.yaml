@@ -3,7 +3,7 @@ saving:
 plots:
   x_unc:
     binning   : {low: 0.0, high: 100.0, n_bins: 200}
-    labels    : ['$\\delta(x)[\\%]$', 'Entries']
+    labels    : ['$\delta(x)[\%]$', 'Entries']
     normalized: true
   x_err:
     binning   : {low: 0.0, high: 8.0, n_bins: 60}
@@ -20,4 +20,4 @@ plugin:
       format : '{:.2f}'
     x_unc :
       format : '{:.2f}'
-      symbol : '\\delta'
+      symbol : '\delta'

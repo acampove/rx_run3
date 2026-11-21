@@ -17,6 +17,6 @@ plots:
 plugin:
   stats:
     x :
-      mean : '$\\mu$={:.2f}'
-      rms  : '$\\sigma$={:.2f}'
-      sum  : '$\\Sigma$={:.0f}'
+      mean : '$\mu$={:.2f}'
+      rms  : '$\sigma$={:.2f}'
+      sum  : '$\Sigma$={:.0f}'
