@@ -3,6 +3,19 @@ name       : python-formatting
 description: Python formatting and coding conventions for this project.
 ---
 
+# Context managers
+
+When using more than one context manager, use `ExitStack`, e.g.
+
+```python
+ctx_1 = UnpackerModel.package(name = 'fitter_data')
+ctx_2 = DataPreprocessor.use_database()
+
+with ExitStack() as stack:
+    stack.enter_context(ctx_1)
+    stack.enter_context(ctx_2)
+```
+
 # Spaces and alignment
 
 The following instructions are meant to improve readability of generated code.
