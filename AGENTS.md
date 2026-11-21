@@ -59,3 +59,5 @@ which will show you only files that are tracked with git of a given extension.
   explicitly mentioned in the request
 - If you deem a module as needed for you to do the task,
   request access with a justification of why you need that access.
+- After editting any piece of code, run pyrefly and ruff on it with the configuration
+in `pyrefly.toml` and `ruff.toml`.
