@@ -38,16 +38,6 @@ class AxisConf(BaseModel, frozen=True, strict=True, extra='forbid'):
 
         return value
 # ----------------------
-class SelectionConf(BaseModel, frozen=True, strict=True, extra='forbid'):
-    '''
-    Class meant to hold selection needed on top of full selection
-
-    Selection can be given either as a flat mapping of `Cuts` to expression,
-    or nested under a `cuts` key. Both forms are normalized to a flat mapping
-    '''
-    cuts : dict[Cuts, str]
-    '''Mapping of cut to expression to override'''
-# ----------------------
 class Config2D(Serializable, BaseModel, frozen=True, strict=True, extra='forbid'):
     '''
     Class meant to hold configuration used to make 2D plots
@@ -58,13 +48,13 @@ class Config2D(Serializable, BaseModel, frozen=True, strict=True, extra='forbid'
     general  : GeneralConf
     '''General canvas configuration'''
 
-    selection: SelectionConf | None = None
-    '''Selection to override, can be nested under `cuts` or given flat'''
+    selection: dict[Cuts, str] = {}
+    '''Selection to override on top of full selection'''
 
     definitions: dict[str, str] = {}
     '''Custom columns to define in the RDF'''
 
-    plots_2d : list[list[str|int|float|None]]
+    plots_2d : list[list[str|int|float|bool|None]]
     '''
     List of 2D plot settings, each given as a list where:
 
@@ -77,17 +67,3 @@ class Config2D(Serializable, BaseModel, frozen=True, strict=True, extra='forbid'
 
     axes     : dict[str, AxisConf]
     '''Mapping of axis name to its configuration'''
-    # ------------------------
-    @field_validator('selection', mode='before')
-    @classmethod
-    def _validate_selection(cls, value : 'dict|SelectionConf|None') -> 'dict|SelectionConf|None':
-        if value is None or isinstance(value, SelectionConf):
-            return value
-
-        if isinstance(value, dict) and 'cuts' in value:
-            return {'cuts' : value['cuts']}
-
-        if isinstance(value, dict):
-            return {'cuts' : value}
-
-        return value
