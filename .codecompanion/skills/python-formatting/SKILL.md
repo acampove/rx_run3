@@ -3,6 +3,10 @@ name       : python-formatting
 description: Python formatting and coding conventions for this project.
 ---
 
+# Constants
+
+- The constants should be just before the methods and classes.
+
 # Naming
 
 - Use the python recommendations for variables, classes, etc.
