@@ -4,20 +4,20 @@ Module with functions meant to test the ToyPlotter class
 import math
 import mplhep
 import matplotlib.pyplot as plt
-
 import logging
 import pytest
 import numpy
 import pandas as pnd
+import yaml
 
-from pathlib        import Path
-from functools      import lru_cache
-from dmu            import LogStore
-from dmu.plotting   import MissingVariable
-from dmu.stats      import ToyStatistic
-from dmu.generic    import utilities as gut
-from fitter         import ToyPlotter
-from fitter         import ParameterInfo, ToySummary
+from pathlib             import Path
+from functools           import lru_cache
+from importlib.resources import files
+from dmu                 import LogStore
+from dmu.plotting        import MissingVariable
+from dmu.stats           import ToyStatistic
+from fitter              import ToyPlotter, ToyPlotterConf
+from fitter              import ParameterInfo, ToySummary
 
 log=LogStore.add_logger('fitter:test_toy_plotter')
 plt.style.use(mplhep.style.LHCb2)
@@ -75,14 +75,24 @@ def _get_df(ntoys : int, l_var : tuple[str]) -> pnd.DataFrame:
 
     return df
 # ----------------------
+def _get_conf(tmp_path : Path) -> ToyPlotterConf:
+    '''
+    Returns
+    ------------------
+    Configuration for ToyPlotter, with the plot directory redirected to tmp_path
+    '''
+    d_conf = yaml.safe_load(files('fitter_data').joinpath('tests/toys/toy_plotter.yaml').read_text())
+    d_conf['saving']['plt_dir'] = tmp_path / d_conf['saving']['plt_dir']
+
+    return ToyPlotterConf.model_validate(d_conf, strict=False)
+# ----------------------
 def test_simple(tmp_path : Path) -> None:
     '''
     This is the simplest test of ToyPlotter
     '''
     log.info('')
     df = _get_df(ntoys=1000, l_var=('a', 'b'))
-    cfg= gut.load_conf(package='fitter_data', fpath='tests/toys/toy_plotter.yaml')
-    cfg.saving.plt_dir = tmp_path / cfg.saving.plt_dir
+    cfg= _get_conf(tmp_path=tmp_path)
 
     ptr = ToyPlotter(df=df, cfg=cfg)
     summary = ptr.plot()
@@ -139,8 +149,7 @@ def test_missing_variable(caplog : pytest.LogCaptureFixture, tmp_path : Path) ->
     '''
     log.info('')
     df = _get_df(ntoys=1000, l_var=('c', 'b'))
-    cfg= gut.load_conf(package='fitter_data', fpath='tests/toys/toy_plotter.yaml')
-    cfg.saving.plt_dir = tmp_path / cfg.saving.plt_dir
+    cfg= _get_conf(tmp_path=tmp_path)
 
     logger = LogStore.get_logger(name='fitter:toy_plotter')
     if logger is None:

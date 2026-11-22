@@ -2,24 +2,27 @@
 Module used to test DataFitter
 '''
 import pytest
+import yaml
 
-from typing          import Final
-from pathlib         import Path
-from dmu             import LogStore
-from dmu.stats       import FitParameter, zfit
-from dmu.stats       import Constraint1D, Constraints
-from dmu.stats       import constraint_adder as cad
-from dmu.stats       import gof_calculator   as goc
-from dmu.generic     import utilities        as gut
-from dmu.workflow    import Cache
-from dmu.testing     import get_model
-from rx_common       import Qsq, Region, Brem, Trigger
-from fitter          import DataFitter
-from fitter          import ToyMaker
-from fitter          import ToyPlotter
-from fitter          import ToyConf
-from fitter          import FitModelConf
-from fitter          import NLLConf
+from typing              import Final
+from pathlib             import Path
+from importlib.resources import files
+from dmu                 import LogStore
+from dmu.stats           import FitParameter, zfit
+from dmu.stats           import Constraint1D, Constraints
+from dmu.stats           import constraint_adder as cad
+from dmu.stats           import gof_calculator   as goc
+from dmu.generic         import utilities        as gut
+from dmu.workflow        import Cache
+from dmu.testing         import get_model
+from rx_common           import Qsq, Region, Brem, Trigger
+from fitter              import DataFitter
+from fitter              import ToyMaker
+from fitter              import ToyPlotter
+from fitter              import ToyPlotterConf
+from fitter              import ToyConf
+from fitter              import FitModelConf
+from fitter              import NLLConf
 
 _SEL_CFG : Final[dict] = {
     'default' : {},
@@ -35,6 +38,15 @@ _CONSTRAINTS : Final[dict] = {
 
 log=LogStore.add_logger('fitter:test_data_fitter')
 # ----------------------
+def _get_conf() -> ToyPlotterConf:
+    '''
+    Loads the ToyPlotter configuration from the package data
+    '''
+
+    d_conf = yaml.safe_load(
+        files('fitter_data').joinpath('tests/toys/toy_plotter_integration.yaml').read_text())
+
+    return ToyPlotterConf.model_validate(d_conf, strict=False)
 @pytest.fixture(scope='module', autouse=True)
 def initialize():
     '''
@@ -278,7 +290,7 @@ def test_with_toys(ntoys : int, tmp_path : Path) -> None:
             cns = Constraints.none())
         df  = mkr.get_parameter_information(name = 'nominal')
 
-        cfg = gut.load_conf(package='fitter_data', fpath='tests/toys/toy_plotter_integration.yaml')
+        cfg = _get_conf()
         ptr = ToyPlotter(df=df, cfg=cfg)
         ptr.plot()
 # ----------------------

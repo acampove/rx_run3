@@ -4,25 +4,38 @@ This module tests the class ToyMaker
 import pytest
 import mplhep
 import matplotlib.pyplot as plt
+import yaml
 
-from typing      import Final
-from pathlib     import Path
-from zfit.loss   import ExtendedUnbinnedNLL
-from fitter      import ToyPlotter
-from fitter      import ToyMaker
-from fitter      import ToyConf
-from dmu.stats   import FitResult
-from dmu.stats   import FitParameter
-from dmu.stats   import Constraints, Constraint1D, ConstraintND
-from dmu.stats   import ConstraintAdder
-from dmu.stats   import zfit
-from dmu.testing import get_nll
-from dmu.generic import utilities as gut
-from dmu.generic import rxran
-from dmu         import LogStore
+from typing              import Final
+from pathlib             import Path
+from importlib.resources import files
+from zfit.loss           import ExtendedUnbinnedNLL
+from fitter              import ToyPlotter
+from fitter              import ToyPlotterConf
+from fitter              import ToyMaker
+from fitter              import ToyConf
+from dmu.stats           import FitResult
+from dmu.stats           import FitParameter
+from dmu.stats           import Constraints, Constraint1D, ConstraintND
+from dmu.stats           import ConstraintAdder
+from dmu.stats           import zfit
+from dmu.testing         import get_nll
+from dmu.generic         import rxran
+from dmu                 import LogStore
 
 log=LogStore.add_logger('fitter:test_toymaker')
 plt.style.use(mplhep.style.LHCb2)
+# ----------------------
+def _get_conf(tmp_path : Path) -> ToyPlotterConf:
+    '''
+    Loads the ToyPlotter configuration from the package data
+    '''
+
+    d_conf = yaml.safe_load(
+        files('fitter_data').joinpath('tests/toys/toy_plotter_integration.yaml').read_text())
+    d_conf['saving']['plt_dir'] = tmp_path / 'toymaker/integration/plots'
+
+    return ToyPlotterConf.model_validate(d_conf, strict=False)
 
 _COLUMNS : Final[list[str]] = ['Parameter', 'Value', 'Error', 'Gen', 'Toy', 'GOF', 'Valid', 'Hash']
 # ----------------------
@@ -129,8 +142,7 @@ def test_integration(
         cns=cns)
     df  = mkr.get_parameter_information(name = 'nominal')
 
-    cfg = gut.load_conf(package='fitter_data', fpath='tests/toys/toy_plotter_integration.yaml')
-    cfg.saving.plt_dir = tmp_path / 'toymaker/integration/plots'
+    cfg = _get_conf(tmp_path=tmp_path)
     ptr = ToyPlotter(df=df, cfg=cfg)
     ptr.plot()
 # ----------------------
