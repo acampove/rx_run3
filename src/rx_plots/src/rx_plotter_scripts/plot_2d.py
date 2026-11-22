@@ -10,6 +10,7 @@ from pydantic      import BaseModel
 from dmu.plotting  import Plotter2D, Config2D
 from dmu.generic   import available_configs
 from dmu           import LogStore, LogLevels
+from ROOT          import EnableImplicitMT
 from pathlib       import Path
 from typing        import Final, Annotated
 from rx_selection  import selection as sel
@@ -98,6 +99,10 @@ def main() -> None:
     '''
     cfg = tyro.cli(Config)
     _set_logs(cfg=cfg)
+
+    if cfg.nthreads > 1:
+        log.info(f'Using {cfg.nthreads} threads')
+        EnableImplicitMT(cfg.nthreads)
 
     cfg_scr = Plot2DScriptConf.from_package(
         package = _DATA_PKG,
