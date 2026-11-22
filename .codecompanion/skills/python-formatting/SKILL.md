@@ -77,6 +77,34 @@ Use at least one space between the code and the return statement as in:
         return cls(**data)
 ```
 
+- Remove unnecessary spaces and align code for readability, e.g. make:
+
+```python
+from pathlib     import Path
+from typing      import Final
+
+from rx_common   import Qsq, Project, Trigger
+from fitter      import Systematic
+from fitter      import ToyPlotter, ToyPlotterConf
+from fitter      import YieldGrid
+from dmu         import LogStore
+from dmu.plotting import SavingConf
+
+```
+
+into:
+
+```python
+from pathlib      import Path
+from typing       import Final
+from rx_common    import Qsq, Project, Trigger
+from fitter       import Systematic
+from fitter       import ToyPlotter, ToyPlotterConf
+from fitter       import YieldGrid
+from dmu          import LogStore
+from dmu.plotting import SavingConf
+```
+
 # Imports
 
 - DO NOT use imports inside functions. All the imports must be at the beggining of the module
