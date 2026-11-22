@@ -99,34 +99,34 @@ class CorrelationConf(BaseModel, frozen = True, strict = True, extra = 'forbid')
     '''
     Class holding configuration of the correlation matrix plot
     '''
-    size      : tuple[int,int]
+    size       : tuple[int,int]
     '''Size of the figure'''
 
-    title     : str
+    title      : str
     '''Title of the plot'''
 
-    xrotation : int
+    xrotation  : int
     '''Rotation angle of the x axis labels'''
 
-    annot     : bool | None = None
+    annot      : bool          | None = None
     '''Whether to annotate the heatmap with the correlation values'''
 
-    fmt       : str | None = None
+    fmt        : str           | None = None
     '''Format of the annotated correlation values'''
 
-    vmin      : float | None = None
+    vmin       : float         | None = None
     '''Minimal value of the color scale'''
 
-    vmax      : float | None = None
+    vmax       : float         | None = None
     '''Maximal value of the color scale'''
 
-    cmap      : str | None = None
+    cmap       : str           | None = None
     '''Name of the color map'''
 
-    linewidth : float | None = None
+    linewidth  : float         | None = None
     '''Width of the lines separating cells'''
 
-    annot_kws : dict[str,int] | None = None
+    annot_kws  : dict[str,int] | None = None
     '''Keyword arguments for the annotations'''
     # ------------------------------
     def kwargs(self) -> dict[str, str | float | bool | dict[str,int]]:
@@ -136,24 +136,13 @@ class CorrelationConf(BaseModel, frozen = True, strict = True, extra = 'forbid')
         Dictionary with the set options, meant to be passed
         as keyword arguments to the seaborn heatmap
         '''
-        d_kw : dict[str, str | float | bool | dict[str,int]] = {}
+        kwargs : dict[str, str | float | bool | dict[str,int]] = {}
 
-        if self.annot is not None:
-            d_kw['annot'] = self.annot
-        if self.fmt is not None:
-            d_kw['fmt'] = self.fmt
-        if self.vmin is not None:
-            d_kw['vmin'] = self.vmin
-        if self.vmax is not None:
-            d_kw['vmax'] = self.vmax
-        if self.cmap is not None:
-            d_kw['cmap'] = self.cmap
-        if self.linewidth is not None:
-            d_kw['linewidth'] = self.linewidth
-        if self.annot_kws is not None:
-            d_kw['annot_kws'] = self.annot_kws
+        for field, value in self.model_dump(exclude_none = True).items():
+            if field not in ('size', 'title', 'xrotation'):
+                kwargs[field] = value
 
-        return d_kw
+        return kwargs
 # ----------------------
 class GeneratedConf(BaseModel, frozen = True, strict = True, extra = 'forbid'):
     '''
@@ -166,13 +155,13 @@ class GeneratedConf(BaseModel, frozen = True, strict = True, extra = 'forbid'):
     ls    : LineStyles | None = None
     '''Line style'''
 
-    c     : str | None = None
+    c     : str          | None = None
     '''Line color'''
 
-    lw    : float | None = None
+    lw    : float        | None = None
     '''Line width'''
 
-    fmt   : str | None = None
+    fmt   : str          | None = None
     '''Format of the generated value shown in the label'''
 # ----------------------
 class SummaryConf(BaseModel, frozen = True, strict = True, extra = 'forbid'):
@@ -198,7 +187,7 @@ class ToyPlotterConf(Serializable, BaseModel, frozen = True, strict = True, extr
     general     : GenericConf | None = None
     '''General canvas configuration'''
 
-    plugin      : PluginConf | None = None
+    plugin      : PluginConf  | None = None
     '''Configuration of plugins'''
 
     correlation : CorrelationConf
@@ -249,10 +238,10 @@ class ToyPlotter:
         # belonging to a given fit
         self._toywise_columns = ['GOF', 'Valid', 'Hash']
 
-        self._l_par = df['Parameter'].unique().tolist()
-        self._df    = self._preprocess_df(df=df)
-        self._d_tex = self._get_latex_names(cfg=cfg)
-        self._d_gen = self._get_gen_values(df=df)
+        self._parameters  = df['Parameter'].unique().tolist()
+        self._df          = self._preprocess_df(df=df)
+        self._latex_names = self._get_latex_names(cfg=cfg)
+        self._gen_values  = self._get_gen_values(df=df)
 
         cfg      = self._add_pull_config(cfg=cfg)
         cfg      = self._add_gen_config(cfg=cfg)
@@ -291,8 +280,8 @@ class ToyPlotter:
         -------------
         Dictionary mapping parameter names with their latex version
         '''
-        d_latex    = {}
-        for par_name in self._l_par:
+        latex_names = {}
+        for par_name in self._parameters:
             name = f'{par_name}{_SFX_VAL}'
             if name not in cfg.plots:
                 log.debug(f'Failed to find configuration for {par_name}')
@@ -305,9 +294,9 @@ class ToyPlotter:
 
             latex_name = labels[0]
 
-            d_latex[par_name] = latex_name
+            latex_names[par_name] = latex_name
 
-        return d_latex
+        return latex_names
     # ----------------------
     def _get_gen_values(self, df : pnd.DataFrame) -> dict[str,float]:
         '''
@@ -320,7 +309,7 @@ class ToyPlotter:
         Dictionary mapping parameter name to generated value (used to make toys)
         '''
         fail = False
-        d_gen= {}
+        gen_values = {}
 
         for key, df_par in df.groupby('Parameter'):
             par_name = str(key)
@@ -337,12 +326,12 @@ class ToyPlotter:
                 continue
 
             gen_val : float = gen_vals[0]
-            d_gen[par_name] = gen_val
+            gen_values[par_name] = gen_val
 
         if fail:
             raise ValueError('Multiple generating values')
 
-        return d_gen
+        return gen_values
     # ----------------------
     def _add_gen_config(self, cfg : ToyPlotterConf) -> ToyPlotterConf:
         '''
@@ -358,20 +347,20 @@ class ToyPlotter:
         cfg_gen = cfg.generated
         fmt     = cfg_gen.fmt if cfg_gen.fmt is not None else _DFT_GEN_FMT
 
-        d_plots = dict(cfg.plots)
-        for par_name in self._d_tex:
+        plots = dict(cfg.plots)
+        for par_name in self._latex_names:
             name  = f'{par_name}{_SFX_VAL}'
             vline = VLineConf(
-                x     = self._d_gen[par_name],
-                label = f'{cfg_gen.label}={format(self._d_gen[par_name], fmt)}',
+                x     = self._gen_values[par_name],
+                label = f'{cfg_gen.label}={format(self._gen_values[par_name], fmt)}',
                 ls    = cfg_gen.ls,
                 c     = cfg_gen.c,
                 lw    = cfg_gen.lw)
 
-            plot = d_plots[name].model_copy(update = {'vline' : vline})
-            d_plots[name] = plot
+            plot = plots[name].model_copy(update = {'vline' : vline})
+            plots[name] = plot
 
-        return cfg.model_copy(update = {'plots' : d_plots})
+        return cfg.model_copy(update = {'plots' : plots})
     # ----------------------
     def _add_pull_config(self, cfg : ToyPlotterConf) -> ToyPlotterConf:
         '''
@@ -388,14 +377,14 @@ class ToyPlotter:
         if cfg_pul.labels is None:
             raise ValueError('Pull plot configuration must define axis labels')
 
-        d_plots = dict(cfg.plots)
-        for par_name, latex_name in self._d_tex.items():
+        plots = dict(cfg.plots)
+        for par_name, latex_name in self._latex_names.items():
             labels = (cfg_pul.labels[0].replace(_PULL_PLACEHOLDER, latex_name), cfg_pul.labels[1])
             plot   = cfg_pul.model_copy(update = {'labels' : labels})
 
-            d_plots[f'{par_name}{_SFX_PUL}'] = plot
+            plots[f'{par_name}{_SFX_PUL}'] = plot
 
-        return cfg.model_copy(update = {'plots' : d_plots})
+        return cfg.model_copy(update = {'plots' : plots})
     # ----------------------
     def _preprocess_df(self, df : pnd.DataFrame) -> pnd.DataFrame:
         '''
@@ -412,31 +401,31 @@ class ToyPlotter:
         each row corresponds to a fit
         '''
         df   = df.sort_values(by = 'Parameter').reset_index(drop = True)
-        l_df = []
+        dataframes = []
         for key, df_par in df.groupby('Parameter'):
             name   = str(key)
             df_ref = self._reformat_df(df=df_par, name=name)
             df_ref = df_ref.set_index(_TOY_INDEX, drop=True)
-            l_df.append(df_ref)
+            dataframes.append(df_ref)
 
         # Extract toy-wise columns from any of the dataframes
-        d_toy_col : dict[str,pnd.Series] = {}
+        toy_columns : dict[str,pnd.Series] = {}
         for column in self._toywise_columns:
-            df                = l_df[-1]
-            d_toy_col[column] = df[column]
+            df                = dataframes[-1]
+            toy_columns[column] = df[column]
 
         # Remove toy-wise columns from all dataframes
-        l_df_strip : list[pnd.DataFrame] = [
-            df.drop(columns=self._toywise_columns) for df in l_df ]
+        dataframes_stripped : list[pnd.DataFrame] = [
+            df.drop(columns=self._toywise_columns) for df in dataframes ]
 
         # Concatenate horizontally
         df = pnd.concat(
-            objs         = l_df_strip,
+            objs         = dataframes_stripped,
             axis         = 1,
             ignore_index = False)
 
         # Add back toy wise columns, once
-        for name, series in d_toy_col.items():
+        for name, series in toy_columns.items():
             df[name] = series
 
         return df
@@ -480,14 +469,14 @@ class ToyPlotter:
         df['Pull'] = (df['Value'] - df['Gen']) / df['Error']
         df['Unc' ] = 100 * df['Error'] / df['Value'].abs()
 
-        d_name     = {
+        renames     = {
             'Gen'   : f'{name}_gen',
             'Pull'  : f'{name}_pul',
             'Unc'   : f'{name}_unc',
             'Value' : f'{name}_val',
             'Error' : f'{name}_err'}
 
-        df = df.rename(columns=d_name)
+        df = df.rename(columns=renames)
         # No need of name, it is in the other columns already
         df = df.drop(columns='Parameter')
 
@@ -497,10 +486,10 @@ class ToyPlotter:
         '''
         Prints columns available in input dataframe
         '''
-        l_parameter = sorted(self._l_par)
+        parameters = sorted(self._parameters)
 
         log.info('Parameters found:')
-        for name in l_parameter:
+        for name in parameters:
             log.info(name)
     # ----------------------
     def _plot_correlation_matrix(
@@ -519,10 +508,10 @@ class ToyPlotter:
         '''
         cfg_cor = self._cfg.correlation
 
-        d_tex = { f'{key}{_SFX_VAL}' : val for key, val in self._d_tex.items() }
-        data  = rdf.AsNumpy(list(d_tex))
+        latex_names = { f'{key}{_SFX_VAL}' : val for key, val in self._latex_names.items() }
+        data  = rdf.AsNumpy(list(latex_names))
         df    = pnd.DataFrame(data)
-        df    = df.rename(columns=d_tex)
+        df    = df.rename(columns=latex_names)
         corr  = df.corr()
         mask  = numpy.triu(numpy.ones_like(corr, dtype=bool), k=1)
 
@@ -555,18 +544,18 @@ class ToyPlotter:
             case ToyStatistic.median:
                 return float(series.median())
             case ToyStatistic.pull:
-                d_fit = self._get_pull_fit_pars(name=parameter)
-                return d_fit['mu']
+                fit_pars = self._get_pull_fit_pars(name=parameter)
+                return fit_pars['mu']
             case ToyStatistic.generated:
                 match_par = re.fullmatch(_RGXPAR, parameter)
                 if match_par is None:
                     raise ValueError(f'Failed to find generating value for column: {parameter}')
 
                 par_name = match_par.group('name')
-                if par_name not in self._d_gen:
+                if par_name not in self._gen_values:
                     raise ValueError(f'Failed to find generating value for parameter: {par_name}')
 
-                return self._d_gen[par_name]
+                return self._gen_values[par_name]
             case _:
                 raise ValueError(f'Unsupported toy statistic: {quantity}')
     # ----------------------
