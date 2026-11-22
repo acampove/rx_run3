@@ -56,6 +56,6 @@ plots:
 plugin:
   stats:
     B_Mass:
-      sum  : 'Entries={:.0f}'
+      sum_wgt : 'Entries={:.0f}'
     Jpsi_Mass:
-      sum  : 'Entries={:.0f}'
+      sum_wgt : 'Entries={:.0f}'

@@ -1,0 +1,65 @@
+# Config used to check effect of BDT cut on shape of B mass
+# The BDT cuts of a working point are progressively applied
+
+wp:
+  loose:
+    cmb: [0.3, 0.5, 0.6]
+    prc: [0.3, 0.5, 0.6]
+  tight:
+    cmb: [0.8, 0.95]
+    prc: [0.2, 0.6]
+mass_binning:
+  low    : {low: 4500.0, high: 6000.0, n_bins: 30}
+  central: {low: 4500.0, high: 6000.0, n_bins: 30}
+  jpsi   : {low: 4500.0, high: 6000.0, n_bins: 30}
+  psi2   : {low: 4500.0, high: 6000.0, n_bins: 30}
+  high   : {low: 4500.0, high: 6000.0, n_bins: 30}
+general:
+  size : [15, 10]
+saving:
+  plt_dir : cutflow/bdt_q2_mass
+plots:
+  B_Mass:
+    binning    : {low: 4500.0, high: 6000.0, n_bins: 30}
+    yscale     : 'linear'
+    labels     : ['$M_{corr}(B^+)$', 'Normalized']
+    title      : ''
+    name       : 'bmass_brem_track_2'
+    normalized : true
+    styling    : &style
+      $MVA_{cmb}$ > 0.3:
+        histtype : step
+        linestyle: ':'
+      $MVA_{cmb}$ > 0.5:
+        histtype : step
+        linestyle: ':'
+      $MVA_{cmb}$ > 0.6:
+        histtype : step
+        linestyle: ':'
+      $MVA_{cmb}$ > 0.8:
+        histtype : step
+        linestyle: ':'
+      $MVA_{cmb}$ > 0.95:
+        histtype : step
+        linestyle: ':'
+      $MVA_{prc}$ > 0.2:
+        histtype : step
+        linestyle: '-'
+      $MVA_{prc}$ > 0.3:
+        histtype : step
+        linestyle: '-'
+      $MVA_{prc}$ > 0.5:
+        histtype : step
+        linestyle: '-'
+      $MVA_{prc}$ > 0.6:
+        histtype : step
+        linestyle: '-'
+  B_M:
+    binning    : {low: 4500.0, high: 6000.0, n_bins: 30}
+    yscale     : 'linear'
+    labels     : ['$M(B^+)$', 'Normalized']
+    title      : ''
+    name       : 'bmass'
+    normalized : true
+    styling:
+      <<: *style
