@@ -3,6 +3,30 @@ name       : python-formatting
 description: Python formatting and coding conventions for this project.
 ---
 
+# Loops
+
+- Always prefer early returns, e.g. do: 
+
+```python
+    for name in _MASS_VARS:
+        if name not in d_plots:
+            continue
+
+        d_plots[name] = d_plots[name].model_copy(update = {'binning' : d_bin})
+
+```
+
+instead of:
+
+```python
+    for name in _MASS_VARS:
+        if name in d_plots:
+            d_plots[name] = d_plots[name].model_copy(update = {'binning' : d_bin})
+
+```
+
+To avoid excessive nesting and improve readability
+
 # Constants
 
 - The constants should be just before the methods and classes.
