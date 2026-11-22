@@ -2,11 +2,9 @@
 Module used to test DataFitter
 '''
 import pytest
-import yaml
 
 from typing              import Final
 from pathlib             import Path
-from importlib.resources import files
 from dmu                 import LogStore
 from dmu.stats           import FitParameter, zfit
 from dmu.stats           import Constraint1D, Constraints
@@ -43,10 +41,7 @@ def _get_conf() -> ToyPlotterConf:
     Loads the ToyPlotter configuration from the package data
     '''
 
-    d_conf = yaml.safe_load(
-        files('fitter_data').joinpath('tests/toys/toy_plotter_integration.yaml').read_text())
-
-    return ToyPlotterConf.model_validate(d_conf, strict=False)
+    return ToyPlotterConf.from_package(package='fitter_data', loc='tests/toys/toy_plotter_integration.yaml')
 @pytest.fixture(scope='module', autouse=True)
 def initialize():
     '''

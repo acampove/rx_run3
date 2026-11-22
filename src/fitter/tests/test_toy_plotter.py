@@ -8,13 +8,12 @@ import logging
 import pytest
 import numpy
 import pandas as pnd
-import yaml
 
 from pathlib             import Path
 from functools           import lru_cache
-from importlib.resources import files
 from dmu                 import LogStore
 from dmu.plotting        import MissingVariable
+from dmu.plotting        import SavingConf
 from dmu.stats           import ToyStatistic
 from fitter              import ToyPlotter, ToyPlotterConf
 from fitter              import ParameterInfo, ToySummary
@@ -81,10 +80,10 @@ def _get_conf(tmp_path : Path) -> ToyPlotterConf:
     ------------------
     Configuration for ToyPlotter, with the plot directory redirected to tmp_path
     '''
-    d_conf = yaml.safe_load(files('fitter_data').joinpath('tests/toys/toy_plotter.yaml').read_text())
-    d_conf['saving']['plt_dir'] = tmp_path / d_conf['saving']['plt_dir']
+    cfg = ToyPlotterConf.from_package(package='fitter_data', loc='tests/toys/toy_plotter.yaml')
 
-    return ToyPlotterConf.model_validate(d_conf, strict=False)
+    return cfg.model_copy(update={
+        'saving' : SavingConf(plt_dir = tmp_path / cfg.saving.plt_dir)})
 # ----------------------
 def test_simple(tmp_path : Path) -> None:
     '''

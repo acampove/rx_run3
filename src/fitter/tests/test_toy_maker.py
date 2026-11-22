@@ -4,16 +4,15 @@ This module tests the class ToyMaker
 import pytest
 import mplhep
 import matplotlib.pyplot as plt
-import yaml
 
 from typing              import Final
 from pathlib             import Path
-from importlib.resources import files
 from zfit.loss           import ExtendedUnbinnedNLL
 from fitter              import ToyPlotter
 from fitter              import ToyPlotterConf
 from fitter              import ToyMaker
 from fitter              import ToyConf
+from dmu.plotting        import SavingConf
 from dmu.stats           import FitResult
 from dmu.stats           import FitParameter
 from dmu.stats           import Constraints, Constraint1D, ConstraintND
@@ -31,11 +30,10 @@ def _get_conf(tmp_path : Path) -> ToyPlotterConf:
     Loads the ToyPlotter configuration from the package data
     '''
 
-    d_conf = yaml.safe_load(
-        files('fitter_data').joinpath('tests/toys/toy_plotter_integration.yaml').read_text())
-    d_conf['saving']['plt_dir'] = tmp_path / 'toymaker/integration/plots'
+    cfg = ToyPlotterConf.from_package(package='fitter_data', loc='tests/toys/toy_plotter_integration.yaml')
 
-    return ToyPlotterConf.model_validate(d_conf, strict=False)
+    return cfg.model_copy(update={
+        'saving' : SavingConf(plt_dir = tmp_path / 'toymaker/integration/plots')})
 
 _COLUMNS : Final[list[str]] = ['Parameter', 'Value', 'Error', 'Gen', 'Toy', 'GOF', 'Valid', 'Hash']
 # ----------------------
