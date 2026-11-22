@@ -1,208 +1,278 @@
 '''
 Script used to plot mass distributions
 '''
-# pylint: disable=logging-fstring-interpolation, no-name-in-module, line-too-long
 
 import os
-import glob
-import argparse
-from importlib.resources import files
-from dataclasses         import dataclass
 
-import yaml
+import tyro
 import mplhep
-import dmu.generic.utilities as gut
-from ROOT                    import RDataFrame, EnableImplicitMT
-from dmu.plotting.plotter_1d import Plotter1D
-from dmu.logging.log_store   import LogStore
-from dmu.generic             import version_management as vmn
-from rx_data.rdf_getter      import RDFGetter
-from rx_selection            import selection as sel
 
-log=LogStore.add_logger('rx_selection:plot_1d')
+from pathlib        import Path
+from typing         import Final, Annotated
+from pydantic       import BaseModel
+from ROOT           import RDF, EnableImplicitMT
+from dmu            import LogStore, LogLevels
+from dmu.generic    import available_configs
+from dmu.generic    import utilities as gut
+from dmu.plotting   import Config1D, Plotter1D, SavingConf, StatsConf
+from rx_common      import Component, Qsq, Trigger
+from rx_data        import RDFGetter
+from rx_selection   import selection as sel
+from .              import CutflowConf
+
+log=LogStore.add_logger('rx_plots:plot_1d')
+
+_ANADIR : Final[Path] = Path(os.environ['ANADIR'])
+'''Directory where outputs are stored'''
+
+_DATA_PKG : Final[str] = 'rx_plotter_data'
+'''Name of the data package holding the plot configs'''
+
+_CFG_DIR : Final[str] = 'cutflow'
+'''Subdirectory of the data package holding the plot configs'''
+
+_CONFIGS : Final[list[str]] = sorted(available_configs(package=_DATA_PKG, fpath=_CFG_DIR))
+'''Names of the available plot configs'''
+
+_KIND_CUTFLOW : Final[str] = 'cutflow'
+'''Kind of plot where all the cutflow steps are overlayed'''
+
+_KIND_LAST : Final[str] = 'last'
+'''Kind of plot where only the last cutflow step is shown'''
+
+_BDT_DUMMY_CUT : Final[str] = 'true'
+'''Placeholder for the BDT selection, which is applied progressively when building the cutflow'''
+
+_MASS_VARS : Final[tuple[str, ...]] = ('B_M', 'ecalo_bias_B_M')
+'''Variables whose binning is overridden by the mass_binning section of the config'''
+
+_MUON_LOW_EDGE : Final[float] = 5180.
+'''Lower edge of the B mass histogram used for muon triggers'''
+
+_SUMW_FORMAT : Final[str] = '\nSum of weights: {}'
+'''Format string used to print the sum of weights in the sample labels'''
+
+_LBL_CMB : Final[str] = '$MVA_{{cmb}}$ > {}'
+'''Label of the cutflow steps where only the combinatorial BDT is applied'''
+
+_LBL_PRC : Final[str] = '$MVA_{{prc}}$ > {}'
+'''Label of the cutflow steps where the prompt BDT is applied on top of the combinatorial one'''
+
+mplhep.style.use('LHCb2')
 # ---------------------------------
-@dataclass
-class Data:
+class Config(BaseModel, frozen=True, strict=True, extra='forbid'):
     '''
-    Class used to share attributes
+    Configuration for the 1D plotting script
     '''
-    nthreads   = 13
-    l_trigger  = ['Hlt2RD_BuToKpEE_MVA', 'Hlt2RD_BuToKpMuMu_MVA', 'Hlt2RD_BuToKpEE_SameSign_MVA']
-    l_config   = ['bdt_q2_mass']
-    d_reso     = {'jpsi' : 'B_const_mass_M', 'psi2' : 'B_const_mass_psi2S_M'}
-    data_dir   = os.environ['DATADIR']
+    q2bin   : Annotated[Qsq      , tyro.conf.arg(aliases=['-q'])]
+    '''q2 bin for which the plots are produced'''
 
-    mplhep.style.use('LHCb2')
+    config  : Annotated[str, tyro.conf.arg(aliases=['-c'], help=f'Name of settings, one of: {", ".join(_CONFIGS)}')]
+    '''Name of settings, e.g. bdt_q2_mass'''
 
-    trigger : str
-    q2_bin  : str
-    level   : int
-    trigger : str
-    sample  : str
-    config  : str
-    version : str
-    cfg_dir : str
+    sample  : Annotated[Component, tyro.conf.arg(aliases=['-s'])]
+    '''Name of sample, can use wildcards'''
 
-    l_keep = []
+    trigger : Annotated[Trigger  , tyro.conf.arg(aliases=['-t'])]
+    '''Name of trigger'''
+
+    wp      : Annotated[str      , tyro.conf.arg(aliases=['-w'])]
+    '''Name of the BDT working point, defined in the wp section of the config'''
+
+    log_lvl : Annotated[LogLevels, tyro.conf.arg(aliases=['-l'])] = LogLevels.info
+    '''Logging level'''
+
+    nthreads: Annotated[int      , tyro.conf.arg(aliases=['-n'])] = 1
+    '''Number of threads'''
 # ---------------------------------
-def _initialize() -> None:
-    LogStore.set_level('dmu:plotting:Plotter'  , 10)
-    LogStore.set_level('dmu:plotting:Plotter1D', 10)
-    LogStore.set_level('rx_selection:plot_1d'  , 10)
+def _set_logs(cfg : Config) -> None:
+    '''
+    Sets the log level of the modules used by this script
 
-    if Data.nthreads > 1:
-        EnableImplicitMT(Data.nthreads)
+    Parameters
+    -------------
+    cfg: Configuration holding the log level
+    '''
+    LogStore.set_level('rx_plots:plot_1d'      , cfg.log_lvl)
+    LogStore.set_level('rx_selection:selection', cfg.log_lvl)
+    LogStore.set_level('rx_data:rdf_getter'    , cfg.log_lvl)
+    LogStore.set_level('dmu:plotting:Plotter1D', cfg.log_lvl)
+# ---------------------------------
+def _get_selection(cfg : Config) -> dict[str,str]:
+    '''
+    Builds the selection applied before the BDT cutflow
 
-    gut.TIMER_ON=True
+    Parameters
+    -------------
+    cfg: Script configuration
 
-    cfg_dir = files('rx_plotter_data').joinpath('')
-    if Data.version is None:
-        cfg_dir = vmn.get_last_version(dir_path=cfg_dir, version_only=False)
-    else:
-        cfg_dir = f'{cfg_dir}/{Data.version}'
+    Returns
+    -------------
+    Dictionary with cut names and expressions
+    '''
+    d_cut = sel.selection(q2bin=cfg.q2bin, process=cfg.sample, trigger=cfg.trigger)
+    d_sel = {str(name) : expr for name, expr in d_cut.items()}
+    d_sel['bdt'] = _BDT_DUMMY_CUT
 
-    Data.cfg_dir = cfg_dir
-    l_yaml  = glob.glob(f'{Data.data_dir}/samples/*.yaml')
+    log.info('Using cuts:')
+    for name in d_sel:
+        log.info(f'   {name}')
 
-    d_sample= { os.path.basename(path).replace('.yaml', '') : path for path in l_yaml }
-    log.info('Using paths:')
-    for name, path in d_sample.items():
-        log.info(f'{name:<20}{path}')
+    return d_sel
+# ---------------------------------
+def _get_plot_cfg(cfg : Config, cfg_cut : CutflowConf) -> Config1D:
+    '''
+    Builds the plotting configuration from the cutflow config
 
-    RDFGetter.samples = d_sample
+    Parameters
+    -------------
+    cfg    : Script configuration
+    cfg_cut: Full cutflow configuration
+
+    Returns
+    -------------
+    Copy of the plotting configuration with:
+
+    - Plotting directory including trigger, sample, q2 bin and working point
+    - Selection applied before the BDT cutflow
+    - Titles prefixed with the q2 bin
+    - Binning of mass variables overridden by the mass_binning section
+    '''
+    cfg_plt = cfg_cut.plt
+
+    d_bin : dict[str, float | int] = cfg_cut.mass_binning[cfg.q2bin.value]
+
+    sample = cfg.sample.replace('*', 'p')
+    plt_dir : Path = cfg_plt.saving.plt_dir
+    plt_dir = _ANADIR / plt_dir / cfg.trigger.value / sample / cfg.q2bin.value / cfg.wp
+
+    d_plots = dict(cfg_plt.plots)
+    for name, d_plot in d_plots.items():
+        title   = f'{cfg.q2bin.value} $q^2$ {d_plot.title or ""}'
+        d_plots[name] = d_plot.model_copy(update = {'title' : title})
+
+    for name in _MASS_VARS:
+        if name not in d_plots:
+            continue
+
+        d_plots[name] = d_plots[name].model_copy(update = {'binning' : d_bin})
+
+    return cfg_plt.model_copy(update = {
+        'saving'   : SavingConf(plt_dir = plt_dir),
+        'selection': _get_selection(cfg=cfg),
+        'plots'    : d_plots})
+# ---------------------------------
+def _get_last_cfg(cfg_plt : Config1D, cfg : Config) -> Config1D:
+    '''
+    Builds the configuration for the plot of the last cutflow step
+
+    Parameters
+    -------------
+    cfg_plt: Plotting configuration
+    cfg    : Script configuration
+
+    Returns
+    -------------
+    Copy of the plotting configuration with:
+
+    - Only the B mass plot kept
+    - Name of the output file suffixed with _last
+    - Linear y scale
+    - Lower edge of the binning adjusted for muon triggers
+    - Sum of weights added to the sample labels
+    '''
+    d_plot  = cfg_plt.plots['B_M']
+    binning = d_plot.binning
+
+    if cfg.trigger.is_muon:
+        binning = binning.model_copy(update = {'low' : _MUON_LOW_EDGE})
+
+    d_plot = d_plot.model_copy(update = {
+        'name'   : f'{d_plot.name}_last',
+        'yscale' : 'linear',
+        'binning': binning})
+
+    return cfg_plt.model_copy(update = {
+        'plots': {'B_M' : d_plot},
+        'stats': StatsConf(sumw = _SUMW_FORMAT)})
 # ---------------------------------
 @gut.timeit
-def _get_rdf() -> RDataFrame:
-    gtr = RDFGetter(sample=Data.sample, trigger=Data.trigger)
-    rdf = gtr.get_rdf()
-    Data.l_keep.append(rdf)
+def _get_rdf(cfg : Config) -> RDF.RNode:
+    '''
+    Returns the RDF of the sample and trigger given in the configuration
+    '''
+    gtr = RDFGetter(sample=cfg.sample, trigger=cfg.trigger)
 
-    return rdf
+    return gtr.get_rdf(per_file=False)
 # ---------------------------------
 @gut.timeit
-def _get_bdt_cutflow_rdf(rdf : RDataFrame) -> dict[str,RDataFrame]:
-    cfg      = _get_cfg(kind='raw')
-    d_wp     = cfg['wp'][Data.wp]
-    l_cmb_wp = d_wp['cmb']
-    l_prc_wp = d_wp['prc']
+def _get_bdt_cutflow_rdf(rdf : RDF.RNode, cfg_cut : CutflowConf, cfg : Config) -> dict[str,RDF.RNode]:
+    '''
+    Applies the BDT cuts of the working point progressively
 
-    d_rdf = {}
+    Parameters
+    -------------
+    rdf    : Input RDF
+    cfg_cut: Full cutflow configuration
+    cfg    : Script configuration
+
+    Returns
+    -------------
+    Dictionary with the RDF after each cutflow step
+    '''
+    d_wp     : dict[str, list[float]] = cfg_cut.wp[cfg.wp]
+    l_cmb_wp : list[float]            = d_wp['cmb']
+    l_prc_wp : list[float]            = d_wp['prc']
+
+    d_rdf : dict[str, RDF.RNode] = {}
     for cmb in l_cmb_wp:
         rdf = rdf.Filter(f'mva_cmb > {cmb}')
-        d_rdf [f'$MVA_{{cmb}}$ > {cmb}'] = rdf
+        d_rdf[_LBL_CMB.format(cmb)] = rdf
 
     for prc in l_prc_wp:
         rdf = rdf.Filter(f'mva_prc > {prc}')
-        d_rdf [f'$MVA_{{prc}}$ > {prc}'] = rdf
+        d_rdf[_LBL_PRC.format(prc)] = rdf
 
     return d_rdf
 # ---------------------------------
-def _parse_args() -> None:
-    parser = argparse.ArgumentParser(description='Script used to make plots of a dataset under a cutflow')
-    parser.add_argument('-q', '--q2bin'  , type=str, help='q2 bin' , choices=['low', 'central', 'jpsi', 'psi2', 'high'], required=True)
-    parser.add_argument('-t', '--trigger', type=str, help='HLT2 Trigger', choices=Data.l_trigger, required=True)
-    parser.add_argument('-v', '--version', type=str, help='Version of inputs, will use latest if not set')
-    parser.add_argument('-c', '--config' , type=str, help='Name of configuration file', choices=Data.l_config, required=True)
-    parser.add_argument('-s', '--sample' , type=str, help='Name of sample, e.g. "Data*"', required=True)
-    parser.add_argument('-k', '--kind'   , type=str, help='Type of cutflow', choices=['no_prc', 'prc'])
-    parser.add_argument('-l', '--level'  , type=int, help='Logging message', choices=[10, 20, 30], default=20)
-    args = parser.parse_args()
+def _plot(kind : str, d_rdf : dict[str,RDF.RNode], cfg_plt : Config1D, cfg : Config) -> None:
+    '''
+    Makes the plot of the given kind
 
-    Data.q2_bin = args.q2bin
-    Data.config = args.config
-    Data.trigger= args.trigger
-    Data.version= args.version
-    Data.sample = args.sample
-    Data.level  = args.level
-    Data.wp     = args.wp
-# ---------------------------------
-def _get_cfg(kind : str = 'raw') -> dict:
-    cfg_path= f'{Data.cfg_dir}/{Data.config}.yaml'
-    log.debug(f'Using config: {cfg_path}')
-    with open(cfg_path, encoding='utf=8') as ifile:
-        cfg = yaml.safe_load(ifile)
+    Parameters
+    -------------
+    kind   : Kind of plot, either cutflow or last
+    d_rdf  : Dictionary with the RDFs to plot
+    cfg_plt: Plotting configuration
+    cfg    : Script configuration
+    '''
+    if kind == _KIND_LAST:
+        d_rdf   = dict([d_rdf.popitem()])
+        cfg_plt = _get_last_cfg(cfg_plt=cfg_plt, cfg=cfg)
 
-    if kind == 'raw':
-        return cfg
-
-    cfg = _override_cfg(cfg)
-
-    if kind != 'last':
-        return cfg
-
-    d_plt        = cfg['plots']
-    d_mas        = d_plt['B_M']
-    if Data.trigger in ['Hlt2RD_BuToKpMuMu_MVA']:
-        [_, maxx, nbins] = d_mas['binning']
-        d_mas['binning'] = [5180, maxx, nbins]
-
-    name         = d_mas['name']
-    d_mas['name']= f'{name}_last'
-    cfg['plots'] = {'B_M' : d_mas}
-
-    return cfg
-# ---------------------------------
-def _get_cuts() -> dict:
-    analysis = 'MM' if 'MuMu' in Data.trigger else 'EE'
-
-    d_cut        = sel.selection(project='RK', analysis=analysis, q2bin=Data.q2_bin, process=Data.sample)
-    d_cut['bdt'] = '(1)'
-
-    log.info('Using cuts:')
-    for name in d_cut:
-        log.info(f'   {name}')
-
-    return d_cut
-# ---------------------------------
-def _override_cfg(cfg : dict) -> dict:
-    plt_dir                    = cfg['saving']['plt_dir']
-    sample                     = Data.sample.replace('*', 'p')
-    cfg['saving']['plt_dir']   = f'{plt_dir}/{Data.trigger}/{sample}/{Data.q2_bin}/{Data.wp}'
-    cfg['selection']['cuts']   = _get_cuts()
-
-    for var_name, d_plot in cfg['plots'].items():
-        if 'title' not in d_plot:
-            d_plot['title'] = ''
-
-        title = d_plot['title']
-        title = f'{Data.q2_bin} $q^2$ {title}'
-        d_plot['title'] = title
-
-        name           = d_plot['name']
-        d_plot['name'] = name
-
-        if var_name in ['B_M', 'ecalo_bias_B_M']:
-            binning = cfg['mass_binning'][Data.q2_bin]
-            cfg['plots'][var_name]['binning'] = binning
-
-    return cfg
-# ---------------------------------
-@gut.timeit
-def _plot(kind : str, d_rdf : dict[str,RDataFrame]) -> None:
-    cfg= _get_cfg(kind)
-
-    if kind == 'last':
-        cfg['plots']['B_M']['yscale']  = 'linear'
-        key, val = d_rdf.popitem()
-        d_rdf    = {key : val}
-
-        cfg['stats'] = {'nentries' : '\nEntries: {}'}
-
-    ptr=Plotter1D(d_rdf=d_rdf, cfg=cfg)
+    ptr=Plotter1D(d_rdf=d_rdf, cfg=cfg_plt)
     ptr.run()
 # ---------------------------------
-def main():
+def main() -> None:
     '''
     Entry point
     '''
-    _parse_args()
-    _initialize()
+    cfg = tyro.cli(Config)
+    _set_logs(cfg=cfg)
 
-    rdf   = _get_rdf()
-    d_rdf = _get_bdt_cutflow_rdf(rdf)
+    if cfg.nthreads > 1:
+        EnableImplicitMT(cfg.nthreads)
 
-    _plot(kind='cutflow', d_rdf = d_rdf)
-    _plot(kind='last'   , d_rdf = d_rdf)
+    gut.TIMER_ON = True
+
+    cfg_cut = CutflowConf.from_package(package=_DATA_PKG, loc=f'{_CFG_DIR}/{cfg.config}.yaml')
+    cfg_plt = _get_plot_cfg(cfg=cfg, cfg_cut=cfg_cut)
+
+    rdf   = _get_rdf(cfg=cfg)
+    d_rdf = _get_bdt_cutflow_rdf(rdf=rdf, cfg_cut=cfg_cut, cfg=cfg)
+
+    _plot(kind=_KIND_CUTFLOW, d_rdf=d_rdf, cfg_plt=cfg_plt, cfg=cfg)
+    _plot(kind=_KIND_LAST   , d_rdf=d_rdf, cfg_plt=cfg_plt, cfg=cfg)
 # ---------------------------------
 if __name__ == '__main__':
     main()
