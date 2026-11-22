@@ -19,4 +19,4 @@ plugin:
     x :
       mean : '$\mu$={:.2f}'
       rms  : '$\sigma$={:.2f}'
-      sum  : '$\Sigma$={:.0f}'
+      sum_wgt : '$\Sigma$={:.0f}'
