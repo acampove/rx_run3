@@ -1,129 +1,126 @@
 '''
 Script used to plot mass distributions
 '''
-
 import os
-import argparse
+import tyro
 import mplhep
 
-from dmu.generic   import utilities as gut
-from dmu.plotting  import Plotter2D
-from dmu           import LogStore
+from contextlib    import ExitStack
+from pydantic      import BaseModel
+from dmu.plotting  import Plotter2D, Config2D
+from dmu.generic   import available_configs
+from dmu           import LogStore, LogLevels
 from pathlib       import Path
-from typing        import Final
-from omegaconf     import DictConfig
+from typing        import Final, Annotated
 from rx_selection  import selection as sel
 from rx_data       import RDFGetter
-from rx_common     import Component, Qsq, Trigger, info
+from rx_common     import Component, Qsq, Trigger, Cuts
+from .             import Plot2DScriptConf
 
 log=LogStore.add_logger('rx_plots:plot_2d')
 
-_ANADIR : Final[Path] = Path(os.environ['ANADIR'])
+_ANADIR   : Final[Path] = Path(os.environ['ANADIR'])
+'''Directory where input data and outputs are'''
+
+_DATA_PKG : Final[str]  = 'rx_plotter_data'
+'''Name of the data package holding the 2D plot configs'''
+
+_CFG_DIR  : Final[str] = '2d'
+'''Subdirectory of the data package holding the 2D plot configs'''
+
+_CONFIGS : Final[list[str]] = sorted(available_configs(package=_DATA_PKG, fpath=_CFG_DIR))
+'''Names of the available 2D plot configs'''
+
+mplhep.style.use('LHCb2')
 # ---------------------------------
-class Data:
+class Config(BaseModel, frozen=True, strict=True, extra='forbid'):
     '''
-    Class used to share attributes
+    Configuration for the 2D plotting script
     '''
-    mplhep.style.use('LHCb2')
+    q2bin   : Annotated[Qsq      , tyro.conf.arg(aliases=['-q'])]
+    '''q2 bin for which the plots are produced'''
 
-    nthreads: int = 1
-    loglvl  : int = 20
-    config  : str = ''
-    q2bin   : Qsq
-    sample  : Component
-    trigger : Trigger
-# ---------------------------------
-def _set_logs() -> None:
-    LogStore.set_level('rx_plots:plot_2d'      , Data.loglvl)
-    LogStore.set_level('rx_selection:selection', Data.loglvl)
-    LogStore.set_level('rx_data:rdf_getter'    , Data.loglvl)
-    LogStore.set_level('dmu:plotting:Plotter2D', Data.loglvl)
-    LogStore.set_level('dmu:plotting:Plotter'  , Data.loglvl)
-# ---------------------------------
-def _parse_args() -> None:
-    parser = argparse.ArgumentParser(description='Script used to make 2D plots')
-    parser.add_argument('-q', '--q2bin'   , type=Qsq      , help='q2 bin, optional' , choices=list(Qsq), required=True)
-    parser.add_argument('-c', '--config'  , type=str      , help='Settings, i.e. mass_q2', required=True)
-    parser.add_argument('-s', '--sample'  , type=Component, help='Name of sample, can use wildcards', required=True)
-    parser.add_argument('-t', '--trigger' , type=Trigger  , help='Name of trigger', required=True)
-    parser.add_argument('-l', '--loglvl'  , type=int      , help='Log level', choices=[10, 20, 30], default=20)
-    parser.add_argument('-n', '--nthreads', type=int      , help='Number of threads', default=Data.nthreads)
-    args = parser.parse_args()
+    config  : Annotated[str, tyro.conf.arg(aliases=['-c'], help=f'Name of settings, one of: {", ".join(_CONFIGS)}')]
+    '''Name of settings, e.g. mass_q2_rk'''
 
-    project = info.project_from_trigger(trigger=args.trigger, lower_case=True)
+    sample  : Annotated[Component, tyro.conf.arg(aliases=['-s'])]
+    '''Name of sample, can use wildcards'''
 
-    Data.sample   = args.sample
-    Data.trigger  = args.trigger
-    Data.loglvl   = args.loglvl
-    Data.q2bin    = args.q2bin
-    Data.config   = f'{args.config}_{project}'
-    Data.nthreads = args.nthreads
+    trigger : Annotated[Trigger  , tyro.conf.arg(aliases=['-t'])]
+    '''Name of trigger'''
+
+    log_lvl : Annotated[LogLevels, tyro.conf.arg(aliases=['-l'])] = LogLevels.info
+    '''Logging level'''
+
+    nthreads: Annotated[int      , tyro.conf.arg(aliases=['-n'])] = 1
+    '''Number of threads'''
 # ---------------------------------
-def _override_output(cfg : DictConfig) -> DictConfig:
+def _set_logs(cfg : Config) -> None:
+    '''
+    Parameters
+    -------------
+    cfg: Configuration holding the log level
+    '''
+    LogStore.set_level('rx_plots:plot_2d'      , cfg.log_lvl)
+    LogStore.set_level('rx_selection:selection', cfg.log_lvl)
+    LogStore.set_level('rx_data:rdf_getter'    , cfg.log_lvl)
+    LogStore.set_level('dmu:plotting:Plotter2D', cfg.log_lvl)
+    LogStore.set_level('dmu:plotting:Plotter'  , cfg.log_lvl)
+# ---------------------------------
+def _override_output(cfg_plt : Config2D, cfg : Config) -> Config2D:
     '''
     Parameters
     ---------------
-    cfg: Dictionary with plotting configuration
+    cfg_plt: Plotting configuration
+    cfg    : Script configuration
 
     Returns
     ---------------
-    This method returns configuration with:
+    This method returns a copy of the plotting configuration with:
 
     - Plotting directory overriden
     - Name of output file overriden
     '''
-    plt_dir = cfg.saving.plt_dir
-    cfg.saving.plt_dir = f'{_ANADIR}/{plt_dir}/{Data.sample}/{Data.trigger.value}'
+    plt_dir = cfg_plt.saving.plt_dir
+    plt_dir = f'{_ANADIR}/{plt_dir}/{cfg.sample}/{cfg.trigger.value}'
 
-    for l_setting in cfg.plots_2d:
-        name         = l_setting[3]
-        l_setting[3] = f'{name}_{Data.q2bin}'
+    plots_2d = [
+        plot.model_copy(update = {'name' : f'{plot.name}_{cfg.q2bin}'})
+        for plot in cfg_plt.plots_2d]
 
-    return cfg
-# ----------------------
-def _initialize_settings(cfg : DictConfig) -> None:
-    '''
-    Parameters
-    -------------
-    cfg: Configuration dictionary passed when this file is treated as a module
-    '''
-
-    Data.sample   = Component(cfg.sample)
-    Data.trigger  = Trigger(cfg.trigger)
-    Data.q2bin    = Qsq(cfg.q2bin)
-    Data.config   = f'{cfg.config}_{Data.trigger.project}'
-    Data.loglvl   = 20
-    Data.nthreads = 1
+    return cfg_plt.model_copy(update = {
+        'saving'  : cfg_plt.saving.model_copy(update = {'plt_dir' : plt_dir}),
+        'plots_2d': plots_2d})
 # ---------------------------------
-def main(cfg : DictConfig|None = None):
+def main() -> None:
     '''
     Script starts here
     '''
-    if cfg is None:
-        _parse_args()
-    else:
-        _initialize_settings(cfg=cfg)
+    cfg = tyro.cli(Config)
+    _set_logs(cfg=cfg)
 
-    _set_logs()
+    cfg_scr = Plot2DScriptConf.from_package(
+        package = _DATA_PKG,
+        loc     = f'{_CFG_DIR}/{cfg.config}.yaml')
+    cfg_plt = cfg_scr.plt
+    cfg_plt = _override_output(cfg_plt=cfg_plt, cfg=cfg)
 
-    cfg_plt = gut.load_conf(package='rx_plotter_data', fpath=f'2d/{Data.config}.yaml')
-    cfg_plt = _override_output(cfg=cfg_plt)
-    d_cut   = cfg_plt.get('selection', {})
-    d_def   = cfg_plt.get('definitions', {})
+    d_sel : dict[Cuts, str] = {
+        Cuts(name) : expr for name, expr in cfg_scr.selection.items()}
 
-    with RDFGetter.custom_columns(columns = d_def),\
-        sel.custom_selection(d_sel=d_cut):
+    ctx_1 = RDFGetter.custom_columns(columns = cfg_scr.definitions)
+    ctx_2 = sel.custom_selection(d_sel = d_sel)
+    with ExitStack() as stack:
+        stack.enter_context(ctx_1)
+        stack.enter_context(ctx_2)
 
-        cfg_plt.pop('definitions', None)
-        cfg_plt.pop('selection', None)
-
-        gtr = RDFGetter(sample=Data.sample, trigger=Data.trigger)
+        gtr = RDFGetter(sample=cfg.sample, trigger=cfg.trigger)
         rdf = gtr.get_rdf(per_file=False)
 
         rdf = sel.apply_full_selection(
-            process  = Data.sample,
-            trigger  = Data.trigger,
-            q2bin    = Data.q2bin,
+            process  = cfg.sample,
+            trigger  = cfg.trigger,
+            q2bin    = cfg.q2bin,
             out_path = Path(cfg_plt.saving.plt_dir),
             rdf      = rdf)
 
