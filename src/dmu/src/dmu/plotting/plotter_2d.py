@@ -39,11 +39,19 @@ class Plotter2D:
         '''
         return self._cfg.general.size
     # --------------------------------------------
-    def _get_axis(self, var : str):
+    def _get_axis(self, var : str) -> hist.axis.Regular:
         binning = self._cfg.axes[var].binning
         label   = self._cfg.axes[var].label
 
-        axis = hist.axis.Regular(binning.n_bins, binning.low, binning.high, name=label, label=label)
+        if binning.low is None or binning.high is None:
+            raise ValueError(f'Either bound is missing in: {binning}')
+
+        axis = hist.axis.Regular(
+            binning.n_bins,
+            binning.low,
+            binning.high,
+            name  = label,
+            label = label)
 
         return axis
     # --------------------------------------------
