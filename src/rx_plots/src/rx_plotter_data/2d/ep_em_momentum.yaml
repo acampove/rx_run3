@@ -3,39 +3,69 @@
 # - One electron is low quality. This config plots chi2 of one electron vs the other
 # - One electron is high momentum and track is almost straight. This config plots momenta
 
+plt:
+  saving:
+      plt_dir : plots/2d/ep_em_momentum
+  general:
+      size : [15, 10]
+  plots_2d:
+    - varx : ep_chi
+      vary : em_chi
+      name : ep_em_chi2
+      log  : true
+    - varx : ep_mom
+      vary : em_mom
+      name : ep_em_momentum
+      log  : true
+    - varx : B_Mass
+      vary : B_const_mass_M
+      name : mass_raw_dtf
+      log  : true
+  axes:
+    ep_chi:
+        binning :
+            low    : 0
+            high   : 3
+            n_bins : 60
+        label   : '$\chi^2(e_1)[GeV]$'
+    em_chi:
+        binning :
+            low    : 0
+            high   : 3
+            n_bins : 60
+        label   : '$\chi^2(e_2)[GeV]$'
+    ep_mom:
+        binning :
+            low    : 3
+            high   : 200
+            n_bins : 60
+        label   : '$p(e_1)[GeV]$'
+    em_mom:
+        binning :
+            low    : 3
+            high   : 200
+            n_bins : 60
+        label   : '$p(e_2)[GeV]$'
+    B_Mass:
+        binning :
+            low    : 4500
+            high   : 6000
+            n_bins : 40
+        label   : '$M_{corr}(B^+)[MeV]$'
+    B_const_mass_M:
+        binning :
+            low    : 4500
+            high   : 6000
+            n_bins : 40
+        label   : '$M_{DTF}(B^+)[MeV]$'
+
 definitions :
   ep_mom : L1_P / 1000
   ep_chi : L1_TRCHI2DOF
   # -----------
   em_mom : L2_P / 1000
   em_chi : L2_TRCHI2DOF
-saving:
-    plt_dir : plots/2d/ep_em_momentum
+
 selection:
   cmb : mva_cmb > 0.95
   prc : mva_prc > 0.80
-general:
-    size : [15, 10]
-plots_2d:
-  - [ep_chi,         em_chi, null, ep_em_chi2    , true]
-  - [ep_mom,         em_mom, null, ep_em_momentum, true]
-  - [B_Mass, B_const_mass_M, null, mass_raw_dtf  , true]
-axes:
-  ep_chi:
-      binning : [0, 3, 60]
-      label   : '$\chi^2(e_1)[GeV]$'
-  em_chi:
-      binning : [0, 3, 60]
-      label   : '$\chi^2(e_2)[GeV]$'
-  ep_mom:
-      binning : [3, 200, 60]
-      label   : '$p(e_1)[GeV]$'
-  em_mom:
-      binning : [3, 200, 60]
-      label   : '$p(e_2)[GeV]$'
-  B_Mass:
-      binning : [4500, 6000, 40]
-      label   : '$M_{corr}(B^+)[MeV]$'
-  B_const_mass_M:
-      binning : [4500, 6000, 40]
-      label   : '$M_{DTF}(B^+)[MeV]$'

@@ -1,18 +1,29 @@
 # Config used to make 2D plots of BDT vs q2
 
+plt:
+  saving:
+    plt_dir : plots/2d/cmb_prc
+  general:
+    size : [20, 15]
+  plots_2d:
+    - varx : mva_cmb
+      vary : mva_prc
+      name : cmb_prc
+      log  : true
+  axes:
+    mva_cmb:
+      binning :
+        low    : 0.0
+        high   : 1.0
+        n_bins : 100
+      label   : '$\text{Prob}_{cmb}$'
+    mva_prc:
+      binning :
+        low    : 0.0
+        high   : 1.0
+        n_bins : 100
+      label   : '$\text{Prob}_{prc}$'
+
 selection:
   cmb : 'true'
   prc : 'true'
-saving:
-  plt_dir : plots/2d/cmb_prc
-general:
-  size : [20, 15]
-plots_2d:
-  - [mva_cmb, mva_prc, null, 'cmb_prc', true]
-axes:
-  mva_cmb:
-    binning : [0.0, 1.0, 100]
-    label   : '$\text{Prob}_{cmb}$'
-  mva_prc:
-    binning : [0.0, 1.0, 100]
-    label   : '$\text{Prob}_{prc}$'

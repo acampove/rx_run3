@@ -3,21 +3,32 @@
 # Can be used to show that signal and misID samples live far
 # in the PID plane.
 
-saving:
-    plt_dir : plots/2d/ep_em_pide
+plt:
+  saving:
+      plt_dir : plots/2d/ep_em_pide
+  general:
+      size : [15, 10]
+  plots_2d:
+    - varx : L1_PIDe
+      vary : L2_PIDe
+      name : ep_em_pide
+      log  : true
+  axes:
+    L1_PIDe:
+        binning :
+            low    : -5
+            high   : 13
+            n_bins : 60
+        label   : '$\Delta LL(e^+)$'
+    L2_PIDe:
+        binning :
+            low    : -5
+            high   : 13
+            n_bins : 60
+        label   : '$\Delta LL(e^-)$'
+
 selection:
   pid_l : 'true'
   cmb   : 'true'
   prc   : 'true'
   q2    : 'true'
-general:
-    size : [15, 10]
-plots_2d:
-  - [L1_PIDe, L2_PIDe, null, ep_em_pide, true]
-axes:
-  L1_PIDe:
-      binning : [-5, 13, 60]
-      label   : '$\Delta LL(e^+)$'
-  L2_PIDe:
-      binning : [-5, 13, 60]
-      label   : '$\Delta LL(e^-)$'
