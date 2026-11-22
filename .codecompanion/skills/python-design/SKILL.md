@@ -3,6 +3,28 @@ name       : python-design
 description: Skill used to specify how python projects should be structured
 ---
 
+# Logging
+
+Every file should have a logger and they are provided by `dmu` as in:
+
+```python
+from dmu                     import LogStore
+
+log=LogStore.add_logger('fitter:plot_toys')
+
+```
+where 
+
+- The logger should be created just after the imports
+- The name should follow the format `{project}:{module_stem_name}`
+
+For tests use:
+
+```python
+log=LogStore.add_logger('{project}:test:{module_stem_name}')
+```
+where the module name is the one been tested
+
 # CLIs
 
 - CLIs are meant to have entry points in the `{project}/src/cli.py` module.
@@ -51,7 +73,8 @@ src/dmu/tests/generic/test_pydantic_mixings.py
 ```
 
 # Tests
-
+- Every module should correspond to a test file. e.g. if the module is `models.py` there will
+be a `tests/test_models.py` where all the classes and functions publicly accessible will be tested.
 - If possible use pytest instead of unittest, only pick unittest if pytest cannot be used
 - When testing avoid introducing for loops inside the test, prefer parametrizing.
 E.g. do not do:
