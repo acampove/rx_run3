@@ -124,3 +124,23 @@ def test_load_all(loc : str):
     assert len(cfg.plots_2d) > 0
     assert len(cfg.axes) > 0
 ```
+
+## Testing pydantic models
+
+- When a model is created, it has to be tested
+- This should allow the tests to ensure that the yaml files are still compatible with the models.
+- The configs are loaded from the yaml files with code like:
+
+```python
+cfg_cut = CutflowConf.from_package(package='{data_package}', loc=f'{path}/{in}/{package}/{name}.yaml')
+```
+
+the name stems of the yaml files can be accessed with:
+
+```python
+from dmu.generic   import available_configs
+
+names = available_configs(package='{data_package}', fpath=f'{path}/{in}/{package}')
+```
+
+these names can be used to parametrize the tests
