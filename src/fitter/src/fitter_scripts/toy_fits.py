@@ -5,14 +5,14 @@ Module with helper functions for fitter CLI
 import os
 import pandas as pnd
 
-from pathlib     import Path
-from typing      import Final
-from rx_common   import Qsq, Project, Trigger
-from fitter      import Systematic
-from fitter      import ToyPlotter
-from fitter      import YieldGrid
-from dmu         import LogStore
-from dmu.generic import utilities as gut
+from pathlib      import Path
+from typing       import Final
+from rx_common    import Qsq, Project, Trigger
+from fitter       import Systematic
+from fitter       import ToyPlotter, ToyPlotterConf
+from fitter       import YieldGrid
+from dmu          import LogStore
+from dmu.plotting import SavingConf
 
 log=LogStore.add_logger('fitter_scripts:toy_fits')
 
@@ -110,15 +110,16 @@ def plot_toys(
     '''
     try:
         df  = load_toys_df(syst = syst, q2bin = q2bin, missing_ok=True)
-        cfg = gut.load_conf(package = 'fitter_data', fpath = f'toys/plots/{proj}_{q2bin}.yaml')
+        cfg = ToyPlotterConf.from_package(package='fitter_data', loc=f'toys/plots/{proj}_{q2bin}.yaml')
     except Exception:
         log.warning(f'Cannot find either configuration or toy dataframes for: {syst}/{q2bin}/{proj}')
         return
 
     log.info(f'Plotting toy dataframes for: {syst}/{q2bin}/{proj}')
 
-    plt_dir       = Path(f'toys/{syst}/{proj}_{q2bin}')
-    cfg['saving'] = {'plt_dir' : plt_dir}
+    plt_dir = Path(f'toys/{syst}/{proj}_{q2bin}')
+    cfg     = cfg.model_copy(update = {
+        'saving' : SavingConf(plt_dir = plt_dir)})
 
     ptr     = ToyPlotter(df=df, cfg=cfg)
     summary = ptr.plot()
