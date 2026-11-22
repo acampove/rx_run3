@@ -25,6 +25,23 @@ log=LogStore.add_logger('{project}:test:{module_stem_name}')
 ```
 where the module name is the one been tested
 
+- Always use log messages when doing something in a if statement, e.g.:
+
+```python
+if cfg.nthreads > 1:
+    EnableImplicitMT(cfg.nthreads)
+```
+
+should be replaced with:
+
+```python
+if cfg.nthreads > 1:
+    log.info(f'Using {cfg.nthreads} cores')
+    EnableImplicitMT(cfg.nthreads)
+```
+
+Use `debug` for non-critical steps.
+
 # CLIs
 
 - CLIs are meant to have entry points in the `{project}/src/cli.py` module.
