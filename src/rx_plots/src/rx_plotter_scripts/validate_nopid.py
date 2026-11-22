@@ -15,57 +15,72 @@ import mplhep
 import matplotlib.pyplot as plt
 
 from ROOT                    import RDF
+from typing                  import Final
 from dmu                     import LogStore
 from ap_utilities.decays     import utilities          as aput
+from dmu.plotting            import Config1D
 from dmu.plotting            import Plotter1D          as Plotter
 from dmu.generic             import utilities          as gut
 from dmu.generic             import version_management as vmn
-from omegaconf               import DictConfig, OmegaConf
 from rx_common               import Component, Project
 from rx_common               import Trigger
 from rx_data                 import RDFGetter
 
 log = LogStore.add_logger('rx_plots:validate_nopid')
 
-_ANADIR = os.environ['ANADIR']
+plt.style.use(mplhep.style.LHCb2)
+
+_ANADIR : Final[str] = os.environ['ANADIR']
+'''Directory holding the data and outputs'''
+
+_WGT_MUON : Final[str] = '0.5'
+'''Weight applied to simulated samples when the trigger has a muon in the final state'''
+
+_WGT_BTOS_ELEC : Final[str] = '0.1'
+'''Weight applied to btosllball samples when the trigger has no muon in the final state'''
+
+_WGT_BPPI_ELEC : Final[str] = '2e-2'
+'''Weight applied to bppijpsiee samples when the trigger has no muon in the final state'''
+
+_WGT_ELEC : Final[str] = '1e-4'
+'''Weight applied to the remaining samples when the trigger has no muon in the final state'''
+
+_WGT_PID : Final[str] = '1.0'
+'''Weight applied to samples that already have PID information'''
+
+_L_FRIENDS : Final[list[str]] = ['brem_track_2', 'hop', 'mva', 'swp_cascade', 'swp_jpsi_misid']
+'''Friends that are not needed for the validation and are therefore excluded'''
+
+_RGXPR : Final[str] = r'mc_\w+_\d{8}_(.*)_(Hlt2.*MVA)_\w+\.root'
+'''Regex used to extract the sample and trigger names from the simulation file names'''
 # ----------------------------
 class Data:
     '''
     Data class
     '''
     cfg     : dict
-    weight  : str
-    samples : dict[Component,Trigger] # Dictionary with sample -> trigger name
-    regex   = r'mc_\w+_\d{8}_(.*)_(Hlt2.*MVA)_\w+\.root' # Needed to extract sample and trigger name
+    '''Configuration loaded from the YAML file'''
 
-    plt.style.use(mplhep.style.LHCb2)
+    weight  : str
+    '''Weight currently applied to the simulated sample'''
+
+    samples : dict[Component,Trigger]
+    '''Dictionary with sample -> trigger name'''
 # ----------------------------
-def _parse_args() -> argparse.Namespace:
+def _parse_args() -> None:
     '''
     Parses arguments passed by user
-
-    Returns
-    --------------
-    Instance of configuration data class, built from arguments
     '''
-
     parser = argparse.ArgumentParser(description='Runs validation of simulation without PID')
-    args = parser.parse_args()
-
-    return args
+    parser.parse_args()
 # ----------------------------
 def _get_rdf(component : Component, trigger : Trigger, has_pid : bool) -> RDF.RNode:
     if not has_pid:
         trigger = Trigger.from_name(f'{trigger}_noPID')
 
-    weight = '1.0' if has_pid else Data.weight
+    weight = _WGT_PID if has_pid else Data.weight
 
-    with RDFGetter.exclude_friends(names=[
-        'brem_track_2',
-        'hop',
-        'mva',
-        'swp_cascade',
-        'swp_jpsi_misid']):
+    with RDFGetter.exclude_friends(names=_L_FRIENDS):
         gtr = RDFGetter(sample=component, trigger=trigger)
         rdf = gtr.get_rdf(per_file=False)
         rdf = rdf.Define('weights', weight)
@@ -86,15 +101,16 @@ def _compare(
     ptr   = Plotter(d_rdf=d_rdf, cfg=cfg)
     ptr.run()
 # ----------------------------
-def _get_config_with_title(sample : str) -> DictConfig:
-    cfg  = copy.deepcopy(Data.cfg)
+def _get_config_with_title(sample : str) -> Config1D:
+    cfg    = copy.deepcopy(Data.cfg)
+    d_plts : dict[str, dict[str,str]] = cfg['plots']
 
-    for _, settings in cfg['plots'].items():
+    for _, settings in d_plts.items():
         settings['title'] = sample
-        name = settings['name']
-        settings['name'] = f'{name}_{sample}'
+        name              = settings['name']
+        settings['name']  = f'{name}_{sample}'
 
-    return OmegaConf.create(cfg)
+    return Config1D.model_validate(cfg)
 # ----------------------------
 def _load_config(channel : str) -> None:
     cfg = gut.load_data(
@@ -107,14 +123,14 @@ def _load_config(channel : str) -> None:
     Data.cfg = cfg
 # ----------------------------
 def _apply_pid(rdf : RDF.RNode) -> RDF.RNode:
-    d_cut = Data.cfg['selection']['cuts']
+    d_cut : dict[str,str] = Data.cfg['selection']
 
     for name, expr in d_cut.items():
         rdf = rdf.Filter(expr, name)
 
     rdf = rdf.Redefine('weights', '1.0')
 
-    del Data.cfg['selection']['cuts']
+    del Data.cfg['selection']
 
     return rdf
 # ----------------------------
@@ -129,9 +145,9 @@ def _get_component_trigger(fpath : str) -> tuple[Component,Trigger]:
     tuple with sample and HLT trigger name
     '''
     fname = os.path.basename(fpath)
-    mtch  = re.match(Data.regex, fname)
+    mtch  = re.match(_RGXPR, fname)
     if mtch is None:
-        raise ValueError(f'Cannot match with {Data.regex} in {fname}')
+        raise ValueError(f'Cannot match with {_RGXPR} in {fname}')
 
     sample, trigger = mtch.groups()
     sample = aput.name_from_lower_case(sample)
@@ -153,12 +169,11 @@ def _load_samples() -> None:
     l_component_trigger = [ _get_component_trigger(fpath=fpath) for fpath in l_fpath ]
     Data.samples        = dict(l_component_trigger)
 # ----------------------------
-def main(args : DictConfig | None = None):
+def main() -> None:
     '''
     Start here
     '''
-    if args is None:
-        _parse_args()
+    _parse_args()
 
     _load_samples()
 
@@ -167,11 +182,11 @@ def main(args : DictConfig | None = None):
             continue
 
         if 'btosllball' in component.sample:
-            Data.weight  = '0.5' if trigger.is_muon else '0.1'
+            Data.weight  = _WGT_MUON if trigger.is_muon else _WGT_BTOS_ELEC
         elif component == Component.bppijpsiee:
-            Data.weight  = '0.5' if trigger.is_muon else '2e-2'
+            Data.weight  = _WGT_MUON if trigger.is_muon else _WGT_BPPI_ELEC
         else:
-            Data.weight  = '0.5' if trigger.is_muon else '1e-4'
+            Data.weight  = _WGT_MUON if trigger.is_muon else _WGT_ELEC
 
         _load_config(channel=trigger.channel)
 
