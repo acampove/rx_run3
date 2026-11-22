@@ -5,7 +5,7 @@ import logging
 import contextlib
 
 from enum    import IntEnum
-from typing  import Union
+from typing  import cast
 from logging import Logger as StdLogger
 
 # -----------------------------------
@@ -14,6 +14,7 @@ class LogLevels(IntEnum):
     Class meant to symbolize logging levels
     '''
     error   = logging.ERROR
+    warning = logging.WARNING
     info    = logging.INFO
     debug   = logging.DEBUG
     verbose = 5
@@ -21,7 +22,10 @@ class LogLevels(IntEnum):
 setattr(logging, 'VERBOSE', LogLevels.verbose) # noqa: B010
 #------------------------------------------------------------
 class Logger(StdLogger):
-    def verbose(self, msg, *args, **kwargs):
+    '''
+    Logger subclass that adds a verbose logging level
+    '''
+    def verbose(self, msg : str, *args, **kwargs):
         if self.isEnabledFor(LogLevels.verbose):
             kwargs.setdefault('stacklevel', 2)
             self._log(LogLevels.verbose, msg, args, **kwargs)
@@ -43,7 +47,7 @@ class StoreFormater(logging.Formatter):
 
     RESET_COLOR = '\033[0m'  # Reset color to default
 
-    def format(self, record):
+    def format(self, record : logging.LogRecord) -> str:
         log_color = self.LOG_COLORS.get(record.levelno, self.RESET_COLOR)
         message   = super().format(record)
 
@@ -53,14 +57,13 @@ class LogStore:
     '''
     Class used to make loggers, set log levels, print loggers, e.g. interface to logging, etc.
     '''
-    d_logger      : dict[str,Logger] = {}
-    d_levels      : dict[str,   int] = {}
-    log_level     = logging.INFO
-    is_configured = False
-    backend       = 'logging'
+    loggers       : dict[str,Logger] = {}
+    levels        : dict[str,   int] = {}
+    log_level     : int              = logging.INFO
+    is_configured : bool             = False
     #--------------------------
     @staticmethod
-    def level(name : str, lvl : int):
+    def level(name : str, lvl : int) -> contextlib.AbstractContextManager[None]:
         '''
         Context manager used to set the logging level of a given logger
 
@@ -87,11 +90,11 @@ class LogStore:
         return _context()
     #--------------------------
     @staticmethod
-    def get_logger(name : str) -> Union[Logger,None]:
+    def get_logger(name : str) -> Logger | None:
         '''
         Returns logger for a given name or None, if no logger found for that name
         '''
-        return LogStore.d_logger.get(name)
+        return LogStore.loggers.get(name)
     #--------------------------
     @staticmethod
     def add_logger(name : str, exists_ok : bool = False) -> Logger:
@@ -101,35 +104,32 @@ class LogStore:
         name (str): Name of logger
         '''
 
-        if name in LogStore.d_logger and not exists_ok:
+        if name in LogStore.loggers and not exists_ok:
             raise ValueError(f'Logger name {name} already found')
 
-        if name in LogStore.d_logger and     exists_ok:
+        if name in LogStore.loggers and     exists_ok:
             print(f'Logger {name} already found, reusing it')
-            return LogStore.d_logger[name]
+            return LogStore.loggers[name]
 
-        level  = LogStore.log_level if name not in LogStore.d_levels else LogStore.d_levels[name]
+        level  = LogStore.log_level if name not in LogStore.levels else LogStore.levels[name]
 
-        if   LogStore.backend == 'logging':
-            logger = LogStore._get_logging_logger(name, level)
-        else:
-            raise ValueError(f'Invalid backend: {LogStore.backend}')
+        logger = LogStore._get_logging_logger(name, level)
 
-        LogStore.d_logger[name] = logger
+        LogStore.loggers[name] = logger
 
         return logger
     #--------------------------
     @staticmethod
     def _get_logging_logger(name : str, level : int) -> Logger:
-        logger = logging.getLogger(name=name)
+        logger : Logger = cast(Logger, logging.getLogger(name=name))
         logger.propagate = False
 
         logger.setLevel(level)
 
-        hnd= logging.StreamHandler()
+        hnd : logging.StreamHandler  = logging.StreamHandler()
         hnd.setLevel(level)
 
-        fmt= StoreFormater('%(asctime)s - %(filename)s:%(lineno)d - %(message)s', datefmt='%H:%M:%S')
+        fmt : StoreFormater = StoreFormater('%(asctime)s - %(filename)s:%(lineno)d - %(message)s', datefmt='%H:%M:%S')
         hnd.setFormatter(fmt)
 
         if logger.hasHandlers():
@@ -140,7 +140,7 @@ class LogStore:
         return logger
     #--------------------------
     @staticmethod
-    def set_level(name : str, value : int):
+    def set_level(name : str, value : int) -> None:
         '''
         Will set the level of a logger, it not present yet, it will store the level and set it when created.
         Parameters:
@@ -149,30 +149,30 @@ class LogStore:
         value (int): 10 debug, 20 info, 30 warning
         '''
 
-        if name in LogStore.d_logger:
-            lgr=LogStore.d_logger[name]
+        if name in LogStore.loggers:
+            lgr=LogStore.loggers[name]
             lgr.handlers[0].setLevel(value)
             lgr.setLevel(value)
         else:
-            LogStore.d_levels[name] = value
+            LogStore.levels[name] = value
     #--------------------------
     @staticmethod
-    def show_loggers():
+    def show_loggers() -> None:
         '''
         Will print loggers and log levels in two columns
         '''
         print(80 * '-')
         print(f'{"Name":<60}{"Level":<20}')
         print(80 * '-')
-        for name, logger in LogStore.d_logger.items():
+        for name, logger in LogStore.loggers.items():
             print(f'{name:<60}{logger.level:<20}')
     #--------------------------
     @staticmethod
-    def set_all_levels(level):
+    def set_all_levels(level : int) -> None:
         '''
         Will set all loggers to this level (int)
         '''
-        for name, logger in LogStore.d_logger.items():
+        for name, logger in LogStore.loggers.items():
             logger.setLevel(level)
             print(f'{name:<60}{"->":20}{logger.level:<20}')
 #------------------------------------------------------------

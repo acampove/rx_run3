@@ -3,29 +3,17 @@ Unit test for LogStore class
 '''
 
 import logging
-from dataclasses import dataclass
-
 import pytest
-from dmu.logging.log_store import LogStore
+
+from dmu import LogStore, LogLevels
 
 # --------------------------------
-@dataclass
-class Data:
-    '''
-    Class used to store shared data
-    '''
-    l_backend = ['logging']
-    l_level   = [5, 10, 20, 30, 40, 50]
-# --------------------------------
-@pytest.mark.parametrize('backend', Data.l_backend)
-def test_show(backend : str):
+def test_show():
     '''
     Test for show_loggers
     '''
-    LogStore.backend = backend
-
-    name_war = f'show_warning_{backend}'
-    name_def = f'show_default_{backend}'
+    name_war = 'show_warning'
+    name_def = 'show_default'
 
     LogStore.set_level(name_war, logging.WARNING)
 
@@ -50,8 +38,8 @@ def test_messages():
     log.error('error')
     log.critical('critical')
 # --------------------------------
-@pytest.mark.parametrize('level'  , Data.l_level)
-def test_level(level : int):
+@pytest.mark.parametrize('level', [lv for lv in LogLevels])
+def test_level(level : LogLevels):
     '''
     Test for level setting
     '''
