@@ -3,6 +3,19 @@ name       : python-formatting
 description: Python formatting and coding conventions for this project.
 ---
 
+# Naming
+
+- Use the python recommendations for variables, classes, etc.
+- Whenever you find dictionaries named as `d_{string}`, rename by:
+    - Drop `d_`
+    - Use instead a meaningful name, e.g. `entries`, `rows`, etc
+The prefix was meant to denote a dictionary, which is not necessary now that we use an LSP
+- Follow the same approach with:
+    - `l_` for lists
+    - `t_` for tuples 
+    - `v_` for vectors
+    - `s_` for sets 
+
 # Context managers
 
 When using more than one context manager, use `ExitStack`, e.g.
