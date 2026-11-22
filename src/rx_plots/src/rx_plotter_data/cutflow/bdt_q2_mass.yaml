@@ -14,52 +14,54 @@ mass_binning:
   jpsi   : {low: 4500.0, high: 6000.0, n_bins: 30}
   psi2   : {low: 4500.0, high: 6000.0, n_bins: 30}
   high   : {low: 4500.0, high: 6000.0, n_bins: 30}
-general:
-  size : [15, 10]
-saving:
-  plt_dir : cutflow/bdt_q2_mass
-plots:
-  B_Mass:
-    binning    : {low: 4500.0, high: 6000.0, n_bins: 30}
-    yscale     : 'linear'
-    labels     : ['$M_{corr}(B^+)$', 'Normalized']
-    title      : ''
-    name       : 'bmass_brem_track_2'
-    normalized : true
-    styling    : &style
-      $MVA_{cmb}$ > 0.3:
-        histtype : step
-        linestyle: ':'
-      $MVA_{cmb}$ > 0.5:
-        histtype : step
-        linestyle: ':'
-      $MVA_{cmb}$ > 0.6:
-        histtype : step
-        linestyle: ':'
-      $MVA_{cmb}$ > 0.8:
-        histtype : step
-        linestyle: ':'
-      $MVA_{cmb}$ > 0.95:
-        histtype : step
-        linestyle: ':'
-      $MVA_{prc}$ > 0.2:
-        histtype : step
-        linestyle: '-'
-      $MVA_{prc}$ > 0.3:
-        histtype : step
-        linestyle: '-'
-      $MVA_{prc}$ > 0.5:
-        histtype : step
-        linestyle: '-'
-      $MVA_{prc}$ > 0.6:
-        histtype : step
-        linestyle: '-'
-  B_M:
-    binning    : {low: 4500.0, high: 6000.0, n_bins: 30}
-    yscale     : 'linear'
-    labels     : ['$M(B^+)$', 'Normalized']
-    title      : ''
-    name       : 'bmass'
-    normalized : true
-    styling:
-      <<: *style
+
+plt:
+  general:
+    size : [15, 10]
+  saving:
+    plt_dir : cutflow/bdt_q2_mass
+  plots:
+    B_Mass:
+      binning    : {low: 4500.0, high: 6000.0, n_bins: 30}
+      yscale     : 'linear'
+      labels     : ['$M_{corr}(B^+)$', 'Normalized']
+      title      : ''
+      name       : 'bmass_brem_track_2'
+      normalized : true
+      styling    : &style
+        '$MVA_{cmb}$ > 0.3':
+          histtype : step
+          linestyle: ':'
+        '$MVA_{cmb}$ > 0.5':
+          histtype : step
+          linestyle: ':'
+        '$MVA_{cmb}$ > 0.6':
+          histtype : step
+          linestyle: ':'
+        '$MVA_{cmb}$ > 0.8':
+          histtype : step
+          linestyle: ':'
+        '$MVA_{cmb}$ > 0.95':
+          histtype : step
+          linestyle: ':'
+        '$MVA_{prc}$ > 0.2':
+          histtype : step
+          linestyle: '-'
+        '$MVA_{prc}$ > 0.3':
+          histtype : step
+          linestyle: '-'
+        '$MVA_{prc}$ > 0.5':
+          histtype : step
+          linestyle: '-'
+        '$MVA_{prc}$ > 0.6':
+          histtype : step
+          linestyle: '-'
+    B_M:
+      binning    : {low: 4500.0, high: 6000.0, n_bins: 30}
+      yscale     : 'linear'
+      labels     : ['$M(B^+)$', 'Normalized']
+      title      : ''
+      name       : 'bmass'
+      normalized : true
+      styling:
+        <<: *style

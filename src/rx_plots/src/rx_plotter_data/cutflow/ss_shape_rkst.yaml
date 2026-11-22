@@ -12,12 +12,6 @@ style: &style
     histtype : step
     color    : blue
     linestyle: '-'
-general:
-  size : [15, 10]
-selection :
-  cmb     : mva_cmb > 0.8
-  prc     : mva_prc > 0.8
-  mass    : 'true'
 veto : &cuts
 cutflow:
   low :
@@ -32,11 +26,24 @@ cutflow:
     None           : 'true'
   high:
     None        : 'true'
-saving:
-  plt_dir : cutflow/ss_shape
-plots:
+plt:
+  general:
+    size : [15, 10]
+  selection :
+    cmb     : mva_cmb > 0.8
+    prc     : mva_prc > 0.8
+    mass    : 'true'
+  saving:
+    plt_dir : cutflow/ss_shape
+  plugin:
+    stats:
+      B_Mass:
+        sum_wgt : 'Entries={:.0f}'
+      Jpsi_Mass:
+        sum_wgt : 'Entries={:.0f}'
+  plots:
     B_Mass:
-      binning    : [4500, 7000, 50]
+      binning    : {low: 4500.0, high: 7000.0, n_bins: 50}
       yscale     : linear
       labels     : ['$M_{corr}(K^{*0}(\to K^+\pi^-) \ell^{\pm}\ell^{\pm})$ MeV', 'Entries/50 MeV']
       title      : ''
@@ -45,7 +52,7 @@ plots:
       styling:
         <<: *style
     Jpsi_Mass:
-      binning    : [1000, 3000, 50]
+      binning    : {low: 1000.0, high: 3000.0, n_bins: 50}
       yscale     : linear
       labels     : ['$M_{corr}(\ell^{\pm}\ell^{\pm})$ MeV', 'Entries/50 MeV']
       title      : ''
@@ -53,9 +60,3 @@ plots:
       normalized : False
       styling:
         <<: *style
-plugin:
-  stats:
-    B_Mass:
-      sum_wgt : 'Entries={:.0f}'
-    Jpsi_Mass:
-      sum_wgt : 'Entries={:.0f}'

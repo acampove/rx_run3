@@ -2,15 +2,26 @@
 # Also added some representative MVA cut
 # Adding DTF mass to check effect of charge misidentification on central q2
 
-general:
-  size : [12, 8]
-selection :
-  jpsi_misid : 'true'
-  hop        : 'true'
-  cascade    : 'true'
-  cmb        : 'true'
-  prc        : 'true'
-  mass       : 'true'
+styling: &sty
+  None:
+    histtype : fill
+    linestyle: '-'
+    alpha    : 0.3
+  HOP:
+    histtype : step
+    linestyle: '-'
+  Cascade:
+    histtype : step
+    linestyle: '-'
+  $J/\psi$ MisID:
+    histtype : step
+    linestyle: '-'
+  cmb:
+    histtype : step
+    linestyle: '-'
+  prc:
+    histtype : step
+    linestyle: '-'
 veto : &cuts
 cutflow:
   low :
@@ -48,35 +59,43 @@ cutflow:
     $J/\psi$ MisID : swp_jpsi_misid_mass_swp < 3050 || swp_jpsi_misid_mass_swp > 3150
     cmb            : mva_cmb > 0.8
     prc            : mva_prc > 0.7
-saving:
-  plt_dir : plots/cutflow/vetoes
-plots:
+plt:
+  general:
+    size : [12, 8]
+  selection :
+    jpsi_misid : 'true'
+    hop        : 'true'
+    cascade    : 'true'
+    cmb        : 'true'
+    prc        : 'true'
+    mass       : 'true'
+  saving:
+    plt_dir : plots/cutflow/vetoes
+  plots:
     B_Mass:
-        binning    : [4500, 6000, 30]
+        binning    : {low: 4500.0, high: 6000.0, n_bins: 30}
         yscale     : 'linear'
         labels     : ['$M_{corr}(B^+)$', 'Normalized']
         title      : ''
         name       : 'bmass_brem_track_2'
         normalized : true
         styling:
-          histtype : step
+          <<: *sty
     B_M :
-        binning    : [4500, 6000, 30]
+        binning    : {low: 4500.0, high: 6000.0, n_bins: 30}
         yscale     : 'linear'
         labels     : ['M$(B^+)$', 'Normalized']
         title      : ''
         name       : 'bmass'
         normalized : true
         styling:
-          histtype : step
+          <<: *sty
     B_const_mass_M :
-        binning    : [5000, 5800, 30]
+        binning    : {low: 5000.0, high: 5800.0, n_bins: 30}
         yscale     : 'linear'
         labels     : ['$M_{DTF}(B^+)$', 'Normalized']
         title      : ''
         name       : 'bmass_dtf'
         normalized : true
         styling:
-          histtype : step
-style:
-  skip_lines : true
+          <<: *sty
