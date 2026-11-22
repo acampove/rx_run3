@@ -12,11 +12,9 @@ correlation:
   linewidth: 0.5
   annot_kws:
     size : 15
-  rotation :
-    x    : 45
+  xrotation: 45
 
 generated:
-  x     : -1
   label : Generated
   ls    : --
   c     : blue
@@ -24,49 +22,76 @@ generated:
   lw    : 1
 
 pulls:
-  binning   : [-4, +4, 60]
+  binning:
+    low   : -4.0
+    high  : +4.0
+    n_bins: 60
   yscale    : 'linear'
   labels    : ['VAR Pull', 'Entries']
   normalized: true
 
 plots:
   rkst_val:
-    binning: [1.5, 3.5, 60]
+    binning:
+      low   : 1.5
+      high  : 3.5
+      n_bins: 60
     yscale : 'linear'
     labels : ['$R_{K^*}$', 'Entries']
 
   rkst_unc:
-    binning: [6.0, 10.25, 60]
+    binning:
+      low   : 6.0
+      high  : 10.25
+      n_bins: 60
     yscale : 'linear'
     labels : ['$\delta(R_{K^*})[\%]$', 'Entries']
 
   yld_bdkstkpiee_rkst_brem_x12_val:
-    binning: [300, 850, 60]
+    binning:
+      low   : 300.0
+      high  : 850.0
+      n_bins: 60
     yscale : 'linear'
     labels : ['$N_{B_d \to K^* e^+ e^-}^{R_{K^*}}$', 'Entries']
 
   yld_comb_rkst_brem_x12_val:
-    binning: [200, 1250, 60]
+    binning:
+      low   : 200.0
+      high  : 1250.0
+      n_bins: 60
     yscale : 'linear'
     labels : ['$N_{\text{comb}, ee}^{R_{K^*}}$', 'Entries']
 
   ap_hypexp_comb_brem_x12_rkst_ee_1_val:
-    binning: [-0.002, 0.004, 60]
+    binning:
+      low   : -0.002
+      high  : 0.004
+      n_bins: 60
     yscale : 'linear'
     labels : ['$\alpha_{\text{comb}, ee}$', 'Entries']
 
   bt_hypexp_comb_brem_x12_rkst_ee_1_val:
-    binning: [0.002, 0.0029, 60]
+    binning:
+      low   : 0.002
+      high  : 0.0029
+      n_bins: 60
     yscale : 'linear'
     labels : ['$\beta_{\text{comb}, ee}$', 'Entries']
 
   c_exp_comb_brem_xx0_rkst_mm_1_val:
-    binning: [-0.006, -0.0018, 60]
+    binning:
+      low   : -0.006
+      high  : -0.0018
+      n_bins: 60
     yscale : 'linear'
     labels : ['$c_{\text{comb}, \mu\mu}$', 'Entries']
 
   yld_comb_rkst_brem_xx0_val:
-    binning: [100, 240, 60]
+    binning:
+      low   : 100.0
+      high  : 240.0
+      n_bins: 60
     yscale : 'linear'
     labels : ['$N_{\text{comb}, \mu\mu}^{R_{K^*}}$', 'Entries']
 

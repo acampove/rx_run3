@@ -15,11 +15,9 @@ correlation:
   linewidth: 0.5
   annot_kws:
     size : 15
-  rotation :
-    x    : 45
+  xrotation: 45
 
 generated:
-  x     : -1
   label : Generated
   ls    : --
   c     : red
@@ -29,54 +27,87 @@ saving:
   plt_dir: toys/test/integration
 
 pulls:
-  binning   : [-4, +4, 60]
+  binning:
+    low   : -4.0
+    high  : +4.0
+    n_bins: 60
   yscale    : 'linear'
   labels    : ['VAR Pull', 'Entries']
   normalized: true
 
 plots:
   mu_val:
-    binning: [5180, 5220, 60]
+    binning:
+      low   : 5180.0
+      high  : 5220.0
+      n_bins: 60
     yscale: 'linear'
     labels: ['$\mu$', 'Entries']
   mu_err:
-    binning: [0.0, 100., 60]
+    binning:
+      low   : 0.0
+      high  : 100.0
+      n_bins: 60
     yscale: 'linear'
     labels: ['$\varepsilon(\mu)$', 'Entries']
 
   nbkg_val:
-    binning: [700, 1300, 60]
+    binning:
+      low   : 700.0
+      high  : 1300.0
+      n_bins: 60
     yscale: 'linear'
     labels: ['nbkg', 'Entries']
   nbkg_err:
-    binning: [20, 30, 60]
+    binning:
+      low   : 20.0
+      high  : 30.0
+      n_bins: 60
     yscale: 'linear'
     labels: ['nbkg_err', 'Entries']
 
   nsig_val:
-    binning: [750, 1250, 60]
+    binning:
+      low   : 750.0
+      high  : 1250.0
+      n_bins: 60
     yscale: 'linear'
     labels: ['nsig', 'Entries']
   nsig_err:
-    binning: [20, 30, 60]
+    binning:
+      low   : 20.0
+      high  : 30.0
+      n_bins: 60
     yscale: 'linear'
     labels: ['nsig_err', 'Entries']
 
   sg_val:
-    binning: [100, 200, 60]
+    binning:
+      low   : 100.0
+      high  : 200.0
+      n_bins: 60
     yscale: 'linear'
     labels: ['$\sigma$', 'Entries']
   sg_err:
-    binning: [1.5, 2.5, 60]
+    binning:
+      low   : 1.5
+      high  : 2.5
+      n_bins: 60
     yscale: 'linear'
     labels: ['$\varepsilon(\sigma)$', 'Entries']
 
   c_val:
-    binning: [-0.0005, 0.0, 60]
+    binning:
+      low   : -0.0005
+      high  : 0.0
+      n_bins: 60
     yscale: 'linear'
     labels: ['c val', 'Entries']
   c_err:
-    binning: [4e-5, 6e-5, 60]
+    binning:
+      low   : 4.0e-5
+      high  : 6.0e-5
+      n_bins: 60
     yscale: 'linear'
     labels: ['c err', 'Entries']
 plugin:
@@ -104,10 +135,18 @@ plugin:
       format : '{:.3f}'
 
 summary:
-  median :
+  parameters:
+    - mu_val
     - mu_err
+    - sg_val
     - sg_err
-  mean :
-    - Valid
-  pulls:
-    - mu_pul
+    - nsig_val
+    - nsig_err
+    - nbkg_val
+    - nbkg_err
+    - c_val
+    - c_err
+  quantities:
+    - median
+    - mean
+    - pull
