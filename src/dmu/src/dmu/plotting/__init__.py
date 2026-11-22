@@ -7,6 +7,7 @@ from .config     import DsetOverlayConf, Dataset, PlotConf
 from .config     import OverlayConf
 from .config     import Config2D, Config1D, Axis2DConf, SavingConf, GenericConf, BinningConf, Plot2DConf
 from .config     import StatsConf
+from .config     import LineStyles, PluginConf, VLineConf
 
 __all__ = [
     'Style',
@@ -26,4 +27,7 @@ __all__ = [
     'GenericConf',
     'BinningConf',
     'Plot2DConf',
-    'StatsConf']
+    'StatsConf',
+    'LineStyles',
+    'PluginConf',
+    'VLineConf']
