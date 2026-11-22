@@ -1,10 +1,8 @@
-# pyrefly: ignore-errors[unknown-variable-type, unknown-argument-type]
 '''
 Module holding ToyPlotter class
 '''
 import os
 import re
-import copy
 import numpy
 import pandas            as pnd
 import seaborn           as sns
@@ -15,20 +13,30 @@ from typing       import Final
 from pathlib      import Path
 from scipy.stats  import norm
 from ROOT         import RDF
-from omegaconf    import DictConfig
-from pydantic     import RootModel
+from pydantic     import BaseModel, RootModel, model_validator
 from dmu.generic  import Serializable
-from dmu.plotting import Plotter1D
+from dmu.plotting import Config1D, GenericConf, MissingVariable, PlotConf, Plotter1D, SavingConf
+from dmu.plotting import LineStyles, PluginConf, VLineConf
 from dmu.stats    import ToyStatistic
 from functools    import cached_property
 from rx_common    import Project
 
 log=LogStore.add_logger('fitter:toy_plotter')
-_TOY_INDEX : Final[str] = 'Toy' # Name of column identifying different fits
-_RGXPAR    : Final[str] = r'(?P<name>.+)_(?:val|err|pul|unc|gen)'
+_TOY_INDEX        : Final[str] = 'Toy'
+'''Name of column identifying different fits'''
+_RGXPAR           : Final[str] = r'(?P<name>.+)_(?:val|err|pul|unc|gen)'
 '''Regex extracting parameter name from columns created by ToyPlotter._reformat_df'''
+_SFX_VAL          : Final[str] = '_val'
+'''Suffix of columns holding values of fitted parameters'''
+_SFX_PUL          : Final[str] = '_pul'
+'''Suffix of columns holding pull distributions of fitted parameters'''
+_PULL_PLACEHOLDER : Final[str] = 'VAR'
+'''Placeholder in the x axis label of pull plots, replaced by the parameter latex name'''
+_DFT_GEN_FMT      : Final[str] = '.2f'
+'''Default format of the generated value shown in the label of the vline'''
+_FNAME_CORR       : Final[str] = 'correlations.png'
+'''Name of the file with the correlation matrix plot'''
 
-# TODO: Remove omegaconf and use pydantic for proper typing
 # ----------------------
 class ParameterInfo(RootModel[dict[ToyStatistic,float]], frozen = True, strict = True):
     '''
@@ -87,14 +95,130 @@ class ToySummary(RootModel[dict[str,ParameterInfo]], Serializable, frozen = True
 
         return '\n'.join(lines)
 # ----------------------
-class MissingVariableConfiguration(Exception):
+class CorrelationConf(BaseModel, frozen = True, strict = True, extra = 'forbid'):
     '''
-    This exception will be risen if a variable is needed that
-    does not have a configuration associated
+    Class holding configuration of the correlation matrix plot
     '''
-    def __init__(self, message : str) -> None:
-        super().__init__(message)
-        self.message = message
+    size      : tuple[int,int]
+    '''Size of the figure'''
+
+    title     : str
+    '''Title of the plot'''
+
+    xrotation : int
+    '''Rotation angle of the x axis labels'''
+
+    annot     : bool | None = None
+    '''Whether to annotate the heatmap with the correlation values'''
+
+    fmt       : str | None = None
+    '''Format of the annotated correlation values'''
+
+    vmin      : float | None = None
+    '''Minimal value of the color scale'''
+
+    vmax      : float | None = None
+    '''Maximal value of the color scale'''
+
+    cmap      : str | None = None
+    '''Name of the color map'''
+
+    linewidth : float | None = None
+    '''Width of the lines separating cells'''
+
+    annot_kws : dict[str,int] | None = None
+    '''Keyword arguments for the annotations'''
+    # ------------------------------
+    def kwargs(self) -> dict[str, str | float | bool | dict[str,int]]:
+        '''
+        Returns
+        -------------
+        Dictionary with the set options, meant to be passed
+        as keyword arguments to the seaborn heatmap
+        '''
+        d_kw : dict[str, str | float | bool | dict[str,int]] = {}
+
+        if self.annot is not None:
+            d_kw['annot'] = self.annot
+        if self.fmt is not None:
+            d_kw['fmt'] = self.fmt
+        if self.vmin is not None:
+            d_kw['vmin'] = self.vmin
+        if self.vmax is not None:
+            d_kw['vmax'] = self.vmax
+        if self.cmap is not None:
+            d_kw['cmap'] = self.cmap
+        if self.linewidth is not None:
+            d_kw['linewidth'] = self.linewidth
+        if self.annot_kws is not None:
+            d_kw['annot_kws'] = self.annot_kws
+
+        return d_kw
+# ----------------------
+class GeneratedConf(BaseModel, frozen = True, strict = True, extra = 'forbid'):
+    '''
+    Class holding configuration of the line indicating
+    the generated value of a parameter
+    '''
+    label : str
+    '''Label of the line, the generated value is appended to it'''
+
+    ls    : LineStyles | None = None
+    '''Line style'''
+
+    c     : str | None = None
+    '''Line color'''
+
+    lw    : float | None = None
+    '''Line width'''
+
+    fmt   : str | None = None
+    '''Format of the generated value shown in the label'''
+# ----------------------
+class SummaryConf(BaseModel, frozen = True, strict = True, extra = 'forbid'):
+    '''
+    Class holding configuration of the summary of toy fits
+    '''
+    parameters : list[str]
+    '''List of parameters to include in the summary'''
+
+    quantities : list[ToyStatistic]
+    '''List of statistics to calculate for each parameter'''
+# ----------------------
+class ToyPlotterConf(Serializable, BaseModel, frozen = True, strict = True, extra = 'forbid'):
+    '''
+    Class meant to hold configuration used by ToyPlotter
+    '''
+    saving      : SavingConf
+    '''Configuration for where and how plots are saved'''
+
+    plots       : dict[str,PlotConf]
+    '''Mapping from variable name to its plot configuration'''
+
+    general     : GenericConf | None = None
+    '''General canvas configuration'''
+
+    plugin      : PluginConf | None = None
+    '''Configuration of plugins'''
+
+    correlation : CorrelationConf
+    '''Configuration of the correlation matrix plot'''
+
+    generated   : GeneratedConf
+    '''Configuration of the line indicating generated values'''
+
+    pulls       : PlotConf
+    '''Template configuration of the pull plots'''
+
+    summary     : SummaryConf
+    '''Configuration of the toy fit summary'''
+    # ------------------------------
+    @model_validator(mode = 'after')
+    def _validate(self) -> 'ToyPlotterConf':
+        if self.pulls.labels is None:
+            raise ValueError('Pull plot configuration must define axis labels')
+
+        return self
 # ----------------------
 class ToyPlotter:
     '''
@@ -108,7 +232,7 @@ class ToyPlotter:
         - Correlation matrix
     '''
     # ----------------------
-    def __init__(self, df : pnd.DataFrame, cfg : DictConfig):
+    def __init__(self, df : pnd.DataFrame, cfg : ToyPlotterConf):
         '''
         Parameters
         -------------
@@ -130,12 +254,17 @@ class ToyPlotter:
         self._d_tex = self._get_latex_names(cfg=cfg)
         self._d_gen = self._get_gen_values(df=df)
 
-        cfg = self._add_pull_config(cfg=cfg)
-        cfg = self._add_gen_config(cfg=cfg)
+        cfg      = self._add_pull_config(cfg=cfg)
+        cfg      = self._add_gen_config(cfg=cfg)
+        self._cfg = cfg
 
-        self._ana_dir      = Path(os.environ['ANADIR'])
-        cfg.saving.plt_dir = self._ana_dir / cfg.saving.plt_dir
-        self._cfg   = cfg
+        self._ana_dir = Path(os.environ['ANADIR'])
+        cfg_1d        = Config1D(
+            saving  = SavingConf(plt_dir = self._ana_dir / cfg.saving.plt_dir),
+            plots   = cfg.plots,
+            general = cfg.general,
+            plugin  = cfg.plugin)
+        self._cfg_1d  = cfg_1d
     # ----------------------
     def _validate_input(self, df : pnd.DataFrame) -> None:
         '''
@@ -152,11 +281,11 @@ class ToyPlotter:
     # ----------------------
     def _get_latex_names(
         self,
-        cfg: DictConfig) -> dict[str,str]:
+        cfg: ToyPlotterConf) -> dict[str,str]:
         '''
         Parameters
         -------------
-        cfg: Dictionary with configuration
+        cfg: Configuration
 
         Returns
         -------------
@@ -164,12 +293,17 @@ class ToyPlotter:
         '''
         d_latex    = {}
         for par_name in self._l_par:
-            name = f'{par_name}_val'
+            name = f'{par_name}{_SFX_VAL}'
             if name not in cfg.plots:
                 log.debug(f'Failed to find configuration for {par_name}')
                 continue
 
-            latex_name = cfg.plots[name].labels[0]
+            labels = cfg.plots[name].labels
+            if labels is None:
+                log.debug(f'Failed to find labels for {par_name}')
+                continue
+
+            latex_name = labels[0]
 
             d_latex[par_name] = latex_name
 
@@ -210,56 +344,58 @@ class ToyPlotter:
 
         return d_gen
     # ----------------------
-    def _add_gen_config(self, cfg : DictConfig) -> DictConfig:
+    def _add_gen_config(self, cfg : ToyPlotterConf) -> ToyPlotterConf:
         '''
         Parameters
         -------------
-        cfg : Config file pased to initializer
+        cfg : Config passed to initializer
 
         Returns
         -------------
-        Config file with `vline` sections added to `_val` plots
+        Config with `vline` sections added to `_val` plots
         and with the generation value
         '''
         cfg_gen = cfg.generated
-        fmt     = '.2f'
+        fmt     = cfg_gen.fmt if cfg_gen.fmt is not None else _DFT_GEN_FMT
 
-        if 'fmt' in cfg_gen:
-            fmt = cfg_gen['fmt']
-            del cfg_gen['fmt'] # This will be passed to axvline, which does not take fmt
-
+        d_plots = dict(cfg.plots)
         for par_name in self._d_tex:
-            cfg_gen_par          = copy.deepcopy(cfg_gen)
-            cfg_gen_par.x        = self._d_gen[par_name]
-            value                = format(cfg_gen_par.x, fmt)
-            cfg_gen_par['label'] = f'{cfg_gen_par.label}={value}'
+            name  = f'{par_name}{_SFX_VAL}'
+            vline = VLineConf(
+                x     = self._d_gen[par_name],
+                label = f'{cfg_gen.label}={format(self._d_gen[par_name], fmt)}',
+                ls    = cfg_gen.ls,
+                c     = cfg_gen.c,
+                lw    = cfg_gen.lw)
 
-            cfg.plots[f'{par_name}_val']['vline'] = cfg_gen_par
+            plot = d_plots[name].model_copy(update = {'vline' : vline})
+            d_plots[name] = plot
 
-        return cfg
+        return cfg.model_copy(update = {'plots' : d_plots})
     # ----------------------
-    def _add_pull_config(self, cfg : DictConfig) -> DictConfig:
+    def _add_pull_config(self, cfg : ToyPlotterConf) -> ToyPlotterConf:
         '''
         Parameters
         -------------
-        cfg : Plotting configuration dictionary
+        cfg : Plotting configuration
 
         Returns
         -------------
-        Same dictionary as input with the configuration for the pull plots
+        Same configuration as input with the configuration for the pull plots
         added to the `plots` field.
         '''
+        cfg_pul = cfg.pulls
+        if cfg_pul.labels is None:
+            raise ValueError('Pull plot configuration must define axis labels')
+
+        d_plots = dict(cfg.plots)
         for par_name, latex_name in self._d_tex.items():
-            cfg_pul = cfg.pulls
-            xlabel  = cfg_pul.labels[0]
-            xlabel  = xlabel.replace('VAR', latex_name)
+            labels = (cfg_pul.labels[0].replace(_PULL_PLACEHOLDER, latex_name), cfg_pul.labels[1])
+            plot   = cfg_pul.model_copy(update = {'labels' : labels})
 
-            cfg_pul = copy.deepcopy(cfg_pul)
-            cfg_pul.labels[0] = xlabel
+            d_plots[f'{par_name}{_SFX_PUL}'] = plot
 
-            cfg.plots[f'{par_name}_pul'] = cfg_pul
-
-        return cfg
+        return cfg.model_copy(update = {'plots' : d_plots})
     # ----------------------
     def _preprocess_df(self, df : pnd.DataFrame) -> pnd.DataFrame:
         '''
@@ -382,25 +518,21 @@ class ToyPlotter:
         plt_path: Path to output plot
         '''
         cfg_cor = self._cfg.correlation
-        cfg_cor = copy.deepcopy(cfg_cor)
-        xrot    = cfg_cor.rotation.x
-        size    = cfg_cor.size
-        title   = cfg_cor.title
-        del cfg_cor['size']
-        del cfg_cor['title']
-        del cfg_cor['rotation']
 
-        d_tex = { f'{key}_val' : val for key, val in self._d_tex.items() }
+        d_tex = { f'{key}{_SFX_VAL}' : val for key, val in self._d_tex.items() }
         data  = rdf.AsNumpy(list(d_tex))
         df    = pnd.DataFrame(data)
         df    = df.rename(columns=d_tex)
         corr  = df.corr()
         mask  = numpy.triu(numpy.ones_like(corr, dtype=bool), k=1)
 
-        plt.figure(figsize=size)
-        sns.heatmap(corr, mask=mask, **cfg_cor)
-        plt.title(title)
-        plt.xticks(rotation=xrot)
+        plt.figure(figsize=cfg_cor.size)
+        # The kwargs dictionary holds values of several different types, which
+        # cannot be unpacked into the individually typed heatmap parameters
+        # without a type error, hence the ignore
+        sns.heatmap(corr, mask=mask, **cfg_cor.kwargs())  # pyrefly: ignore[bad-argument-type]
+        plt.title(cfg_cor.title)
+        plt.xticks(rotation=cfg_cor.xrotation)
         plt.savefig(plt_path)
         plt.close()
     # ----------------------
@@ -487,13 +619,13 @@ class ToyPlotter:
         rdf = self._get_rdf()
 
         try:
-            ptr = Plotter1D(d_rdf={'Toys' : rdf}, cfg=self._cfg)
+            ptr = Plotter1D(d_rdf={'Toys' : rdf}, cfg=self._cfg_1d)
             ptr.run()
-        except ValueError as exc:
+        except MissingVariable as exc:
             self._print_params()
-            raise MissingVariableConfiguration('Cannot plot variable, one of the variables was likely missing') from exc
+            raise MissingVariable('Cannot plot variable, one of the variables was likely missing') from exc
 
-        plt_path = Path(f'{self._cfg.saving.plt_dir}/correlations.png')
+        plt_path = self._cfg.saving.plt_dir / _FNAME_CORR
         plt_path.parent.mkdir(parents = True, exist_ok = True)
 
         self._plot_correlation_matrix(rdf=rdf, plt_path=plt_path)

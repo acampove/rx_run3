@@ -5,7 +5,7 @@ from .parameter_reader   import ParameterReader
 from .likelihood_factory import LikelihoodFactory
 from .toy_maker          import ToyMaker
 from .toy_maker          import ToyConf
-from .toy_plotter        import ToyPlotter, MissingVariableConfiguration
+from .toy_plotter        import ToyPlotter, ToyPlotterConf
 from .toy_plotter        import ToySummary, ParameterInfo
 from .data_fitter        import DataFitter
 from .data_fitter_sim    import DataFitterSim
@@ -121,7 +121,7 @@ __all__ = [
     'ToyMaker',
     'ToyConf',
     'ToyPlotter',
-    'MissingVariableConfiguration',
+    'ToyPlotterConf',
     'ToySummary',
     'ParameterInfo',
     'LikelihoodFactory',
