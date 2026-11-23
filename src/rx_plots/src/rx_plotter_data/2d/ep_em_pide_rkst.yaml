@@ -12,6 +12,7 @@ plt:
     - varx : L1_PIDe
       vary : L2_PIDe
       name : ep_em_pide
+      wgt  : weight
       log  : true
   axes:
     L1_PIDe:
