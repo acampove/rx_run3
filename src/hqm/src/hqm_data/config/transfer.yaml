@@ -1,7 +1,7 @@
 bandwidth : 3
 fft_npt   : 1000
 observable:
-  mass       : bp_bcor_ee
+  name       : bp_bcor_ee
   wide_range : [ 3000, 7000]
   mass_range : [ 4600, 6700]
   tran_range :
