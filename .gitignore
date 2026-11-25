@@ -178,8 +178,10 @@ poetry.toml
 .serena/
 # pixi environments
 .pixi/*
-!.pixi/config.toml
 
 *.json
 *.bin
 *.html
+
+!.pixi/config.toml
+!.pi/settings.json
