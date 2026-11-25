@@ -1,6 +1,6 @@
 [project]
 name            = 'dmu'
-version         = '0.3.6'
+version         = '0.4.0'
 description     = 'Project storing utilities needed to reduce boilerplate code when analyzing data'
 readme          = 'README.md'
 

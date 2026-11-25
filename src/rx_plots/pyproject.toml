@@ -1,6 +1,6 @@
 [project]
 name            = "rx_plots"
-version         = "0.0.1"
+version         = "0.1.0"
 description     = "Project meant to create simple plots for RX studies"
 readme          = "README.md"
 
