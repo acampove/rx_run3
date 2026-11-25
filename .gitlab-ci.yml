@@ -38,4 +38,4 @@ tests:
   before_script:
     - cd /workspace
   script:
-    - pixi run --as-is -e ci-cd test-all
+    - pixi run -e ci-cd test-all
