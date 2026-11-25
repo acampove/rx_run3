@@ -1,5 +1,5 @@
 ---
-name       : toy plot configs 
+name       : toy-plots 
 description: Skill controlling how to build configuration files for plotting toys 
 ---
 
