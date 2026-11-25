@@ -39,8 +39,8 @@ i.e. do not use `ConfigDict`
 
 ## Code navigation and editing
 
-- For finding symbols, definitions and references, 
-  prefer the Serena tools over grep or reading whole files.
+- Use `rg` (ripgrep) instead of `grep` for text and code search.
+- Use `fd` instead of `find`
 - When grepping over the repository use `run_command` to execute:
 ```bash
 git grep -n "string" -- "*.{EXTENSION}"
