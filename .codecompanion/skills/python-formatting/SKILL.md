@@ -231,3 +231,17 @@ def _make_paths(
     make_file : bool,
 ```
 
+# Special files
+
+## __init__.py
+
+In this file use:
+
+Lists: for `__ALL__` e.g.:
+
+```python
+__ALL__ = [
+    'Reader', 
+    'Writter', 
+    'Checker']
+```
