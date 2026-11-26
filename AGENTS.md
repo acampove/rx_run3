@@ -1,13 +1,14 @@
 # Project Instructions
 
-## Python
-- Use Python 3.13.
-- Use type annotations, `Any` is NOT an acceptable annotation.
-- Use pyrefly for type checking and Ruff for linting.
-
 ## Code Quality
-- Follow existing project conventions.
-- Avoid unnecessary abstractions.
+- There are language specific skills available that you should consult before
+changing existing code, e.g.:
+
+| Skill | Description |
+|---|---|
+| `python-*` | Specifies formatting and generic design guidelines for Python code. |
+| `bash-design` | Specifies generic Bash script design guidelines. |
+- Do not use existing code as a standard for new code, use the skills.
 - Write tests for new functionality.
 - Do not use magic numbers or magic strings, whenever a
 non-trivial value (non-zero, not one, etc) is neede
@@ -21,43 +22,25 @@ _RGXFR : Final[str] = r'(brem|block)_brem_([x012]{3})_b(\d)(_reso)?_flt'
 ```
 i.e. use `Final` to declare these variables as constant.
 
-- When creating pydantic data models or dataclasses always
-freeze them, unless they have to be mutable. Use the following
-format:
-
-```python
-class WorkingPoint(RootModel[list[Cut]], frozen = True):
-```
-
-i.e. do not use `ConfigDict`
-
-- Do not add imports that are not needed
-
 ## Workflow
+- Before editting any piece of code, run pyrefly and ruff on it with the configuration
+in `pyrefly.toml` and `ruff.toml`. Store the diagnostics.
 - Make only the changes requested.
+- After editting any piece of code, run pyrefly and ruff on it with the configuration
+in `pyrefly.toml` and `ruff.toml`. Diff with the diagnostics stored originally in order
+to find breaking changes.
+- Do not attempt fixing static type checker errors that were already present.
+- Remove unused imports if any was found.
 - Run relevant tests after modifying code.
 
 ## Code navigation and editing
 
 - Use `rg` (ripgrep) instead of `grep` for text and code search.
 - Use `fd` instead of `find`
-- When grepping over the repository use `run_command` to execute:
+- When grepping over the repository execute:
 ```bash
 git grep -n "string" -- "*.{EXTENSION}"
 ```
 which will show you only files that are tracked with git of a given extension.
-- For all code edits, use the built-in insert_edit_into_file 
-  tool so changes can be reviewed as a diff.
 - Do not read entire files when a symbol overview or a 
   single symbol body is enough.
-- Do not modify files that are outside the codebase
-- Do not modify files in the codebase that you haven't been
-  explicitly prompted to modify.
-- Do not request access to files unless they are truly
-  needed for the task assigned.
-- Do not read or use search tools on code that is not
-  explicitly mentioned in the request
-- If you deem a module as needed for you to do the task,
-  request access with a justification of why you need that access.
-- After editting any piece of code, run pyrefly and ruff on it with the configuration
-in `pyrefly.toml` and `ruff.toml`.

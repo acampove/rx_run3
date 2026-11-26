@@ -3,6 +3,21 @@ name       : python-design
 description: Skill used to specify how python projects should be structured
 ---
 
+This project Uses Python 3.13, stick to features specific to 3.13. e.g. 
+
+- Do not use `Union`, use `|`
+- Do not use `TypeVar`, use generics as:
+
+```python
+class Calculator[Model : GenericModel]:
+    ...
+```
+
+# Types
+
+- Use type annotations, `Any` is NOT an acceptable annotation.
+- Use pyrefly for type checking and Ruff for linting.
+
 # Logging
 
 Every file should have a logger and they are provided by `dmu` as in:
