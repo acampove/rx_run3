@@ -72,7 +72,7 @@ def test_hash_simple():
     val = hashing.hash_object(obj)
 ```
 
-in imports:
+- In imports:
 
 ```python
 from omegaconf   import OmegaConf
@@ -82,7 +82,9 @@ from dmu         import LogStore
 log=LogStore.add_logger('dmu:test_hashing')
 ```
 
-In dictionaries using colons:
+align the `import` keyword.
+
+- In dictionaries using colons:
 
 ```python
     data = {
