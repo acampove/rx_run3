@@ -161,3 +161,54 @@ names = available_configs(package='{data_package}', fpath=f'{path}/{in}/{package
 ```
 
 these names can be used to parametrize the tests
+
+# Packages and namespaces 
+
+- Packages should hold an `nit` file that will expose the symbols.
+Such that direct imports from the file itself will not happen, but instead:
+
+```python
+from package import MyClass
+```
+
+which will reduce clutter.
+
+- The exception to this will be when a module in the package imports a symbol from a module in 
+the same package. In this case the import should look like:
+
+```python
+from .types          import ConstraintMode
+from .constraint     import Constraints
+from .constraint     import ConstraintND
+from .constraint     import Constraint1D
+from .imports        import zfit
+```
+
+In order to avoid circular imports.
+
+- The `__init__.py` will contain:
+
+```python
+import lazy_loader as lazy
+
+__getattr__, __dir__, __all__ = lazy.attach_stub(__name__, __file__)
+```
+
+which will ensure that only used modules will be loaded. The LSP will know what symbols are
+available through an `__init__.pyi` file, which will contain the traditional entries of an `__init__.pyi`
+
+```python
+from .configs             import CompositeYieldConf
+from .configs             import YieldsConf
+from .exceptions          import MinimizerFailError, ErrorFailError
+from .gpu                 import check_for_gpu
+
+from .regular_interpolator import RegularInterpolator
+
+__all__ = [
+    'ConstraintType',
+    'ConstraintMode',
+    'ToyStatistic',
+    ... 
+```
+
