@@ -678,7 +678,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/linux-64/pango-1.58.2-h2f58602_3.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/pcre-8.45-h9c3ff4c_0.tar.bz2
       - conda: https://conda.anaconda.org/conda-forge/linux-64/pcre2-10.47-h8b3dc9c_1.conda
-      - conda: https://conda.anaconda.org/conda-forge/linux-64/pi-coding-agent-1.6.0-hd412ae8_0.conda
+      - conda: https://conda.anaconda.org/conda-forge/linux-64/pi-coding-agent-1.6.1-hd412ae8_0.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/pixman-0.46.4-h54a6638_3.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/podman-5.8.3-h3ae7d23_1.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/popt-1.19-hcfc3c73_2.conda
@@ -1330,7 +1330,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/linux-64/pango-1.58.2-h2f58602_3.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/pcre-8.45-h9c3ff4c_0.tar.bz2
       - conda: https://conda.anaconda.org/conda-forge/linux-64/pcre2-10.47-h8b3dc9c_1.conda
-      - conda: https://conda.anaconda.org/conda-forge/linux-64/pi-coding-agent-1.6.0-hd412ae8_0.conda
+      - conda: https://conda.anaconda.org/conda-forge/linux-64/pi-coding-agent-1.6.1-hd412ae8_0.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/pixman-0.46.4-h54a6638_3.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/podman-5.8.3-h3ae7d23_1.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/popt-1.19-hcfc3c73_2.conda
@@ -4917,17 +4917,16 @@ packages:
     - pcre2 >=10.47,<10.48.0a0
   size: 1218833
   timestamp: 1787294571916
-- conda: https://conda.anaconda.org/conda-forge/linux-64/pi-coding-agent-1.6.0-hd412ae8_0.conda
-  sha256: 5caf904395d6b9c0f860064bd8669fd2c663ccdc8957d0f5982ba053c62b013d
-  md5: 6614d70d303d69788a297c470b21fdfa
+- conda: https://conda.anaconda.org/conda-forge/linux-64/pi-coding-agent-1.6.1-hd412ae8_0.conda
+  sha256: 0f016d831f2de0997f98507687e61adc337721e2ce84c1c465543bee98437451
+  md5: f7bda699d5d7c9db0f7044c760c17c2a
   depends:
   - nodejs >=22.19.0
   license: MIT
-  license_family: MIT
   purls: []
   run_exports: {}
-  size: 17582571
-  timestamp: 1795197929578
+  size: 17661353
+  timestamp: 1795626675033
 - conda: https://conda.anaconda.org/conda-forge/linux-64/pixman-0.46.4-h54a6638_3.conda
   sha256: 829d8288764282de5a9f7b9169acb75cc7dc0b6c3fe2535cfe87dea3436bbc5d
   md5: 0ee5bb30034b081a1386c1e2c98ab0a7
