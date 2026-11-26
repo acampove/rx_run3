@@ -1,13 +1,3 @@
-from .scale_combiner    import ScaleCombiner
-from .scales_conf       import ScalesConf
-from .parameter_reader  import ParameterReader
-from .q2smear_corrector import Q2SmearCorrector
-from .scale_reader      import ScaleReader
+import lazy_loader as lazy
 
-__all__ = [
-    'ScaleCombiner',
-    'ScaleReader',
-    'ScalesConf',
-    'ParameterReader',
-    'Q2SmearCorrector',
-]
+__getattr__, __dir__, __all__ = lazy.attach_stub(__name__, __file__)

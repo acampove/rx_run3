@@ -1,12 +1,3 @@
-from .systematics_calculator  import SystematicsCalculator
-from .sys_plotter             import SysPlotter, SysPlotterCfg
-from .uncertainty_checker     import UncertaintyChecker, UncertaintyCheckerCfg
+import lazy_loader as lazy
 
-__all__ = [
-    'UncertaintyCheckerCfg',
-    'UncertaintyChecker',
-    # ------------------------
-    'SystematicsCalculator',
-    'SysPlotterCfg',
-    # ------------------------
-    'SysPlotter']
+__getattr__, __dir__, __all__ = lazy.attach_stub(__name__, __file__)

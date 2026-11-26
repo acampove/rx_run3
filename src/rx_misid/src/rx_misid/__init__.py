@@ -1,10 +1,3 @@
-from .types           import MisIDSampleSplitting
-from .types           import MisIDSampleWeights
-from .sample_splitter import SampleSplitter
-from .sample_weighter import SampleWeighter
+import lazy_loader as lazy
 
-__all__ = [
-    'SampleSplitter',
-    'SampleWeighter',
-    'MisIDSampleWeights',
-    'MisIDSampleSplitting']
+__getattr__, __dir__, __all__ = lazy.attach_stub(__name__, __file__)

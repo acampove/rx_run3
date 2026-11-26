@@ -1,17 +1,3 @@
-from .efficiency_calculator import EfficiencyCalculator
-from .efficiency_scanner    import EfficiencyScanner, EfficiencyScannerConf, EfficiencyGrid, Efficiency
-from .acceptance_reader     import AcceptanceReader
-from .acceptance_calculator import AcceptanceCalculator
-from .decay_names           import DecayNames
-from .utilities             import is_acceptance_defined
+import lazy_loader as lazy
 
-__all__ = [
-    'Efficiency',
-    'EfficiencyCalculator',
-    'EfficiencyScanner',
-    'EfficiencyScannerConf',
-    'EfficiencyGrid',
-    'AcceptanceReader',
-    'AcceptanceCalculator',
-    'is_acceptance_defined',
-    'DecayNames']
+__getattr__, __dir__, __all__ = lazy.attach_stub(__name__, __file__)

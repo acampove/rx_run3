@@ -1,11 +1,3 @@
-from .types      import Production
-from .pfn_reader import PFNReader, PFNReaderConf
-from .pfn_reader import Sample, Samples, ProductionConf
+import lazy_loader as lazy
 
-__all__ = [
-    'Sample',
-    'Samples',
-    'PFNReader',
-    'PFNReaderConf',
-    'ProductionConf',
-    'Production']
+__getattr__, __dir__, __all__ = lazy.attach_stub(__name__, __file__)
