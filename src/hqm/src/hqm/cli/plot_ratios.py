@@ -99,6 +99,14 @@ def _plot_ratio(
     plt.close()
 # ----------------------------------------------------------------------
 def plot_ratios(binning : str = binning_opt) -> None:
+    '''
+    Plot ratios of partially reconstructed over fully reconstructed candidates
+    for a given binning
+
+    Parameters
+    ----------------
+    binning: String defining MVA working point, e.g. mva_cmb-7 mva_prc-7
+    '''
     for kind in PRecRatio:
         _plot_ratio(binning = binning, kind = kind)
 # ----------------------------------------------------------------------
