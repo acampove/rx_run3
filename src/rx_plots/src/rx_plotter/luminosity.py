@@ -46,7 +46,7 @@ def _add_lines() -> None:
             color = campaign.color,
             label = campaign.name)
 # ---------------------------------
-def plot():
+def plot_luminosity():
     '''
     Start here
     '''

@@ -18,7 +18,7 @@ from rx_data      import RDFGetter
 from rx_common    import Component, Cuts, Trigger, Qsq, Project
 from rx_plotter   import CandidateRebuild
 from rx_plotter   import CandidateRebuildConf
-from rx_plotter   import refitting_plot
+from rx_plotter   import plot_refitting
 from rx_selection import selection as sel
 from rx_plotter   import BremRecovery
 from rx_plotter   import plot_luminosity
@@ -61,10 +61,10 @@ def refitting(
     if max_evt > 0:
         log.warning(f'Running over {max_evt} entries')
         with RDFGetter.max_entries(value = max_evt):
-            refitting_plot(project=project, qsq=qsq, trigger=trigger)
+            plot_refitting(project=project, qsq=qsq, trigger=trigger)
     else:
         log.info(f'Running over full dataset with {nthread} threads')
-        refitting_plot(project=project, qsq=qsq, trigger=trigger)
+        plot_refitting(project=project, qsq=qsq, trigger=trigger)
 # ----------------------
 @app.command()
 def control_region(

@@ -1,20 +1,6 @@
-from .fit_parameters      import FitParameters
-from .fit_parameters_conf import FitParametersConf
-from .refitting           import plot as refitting_plot
-from .brem_recovery       import BremRecovery
-from .candidate_rebuild   import CandidateRebuild
-from .candidate_rebuild   import CandidateRebuildConf
-from .luminosity          import plot as plot_luminosity
-from .copy_plots          import CopyPlots
-from .grid_plotter        import GridPlotter
+'''
+This file exposes the public symbols of the `rx_plotter` package
+'''
+import lazy_loader as lazy
 
-__all__ = [
-    'CopyPlots',
-    'GridPlotter',
-    'plot_luminosity',
-    'CandidateRebuild',
-    'CandidateRebuildConf',
-    'BremRecovery',
-    'refitting_plot',
-    'FitParameters',
-    'FitParametersConf']
+__getattr__, __dir__, __all__ = lazy.attach_stub(__name__, __file__)

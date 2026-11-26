@@ -1,3 +1,6 @@
-from .log_store import LogLevels
+'''
+This file exposes the public symbols of the `dmu.logging` subpackage
+'''
+import lazy_loader as lazy
 
-__all__ = ['LogLevels']
+__getattr__, __dir__, __all__ = lazy.attach_stub(__name__, __file__)

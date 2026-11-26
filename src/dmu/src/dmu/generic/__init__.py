@@ -1,28 +1,6 @@
-from .models             import UnpackerModel, HashableModel
-from .mode               import Mode
-from .version_management import get_last_version
-from .version_management import NoVersions
-from .pydantic_mixings   import Serializable, Patchable
-from .pydantic_utilities import available_configs
-from .pydantic_protocols import GridProtocol, NodeProtocol, NodeLocProtocol
-from .regular_graph      import RegularGraphMaker, RegularGraph, LinkedNode
+'''
+This file exposes the public symbols of the `dmu.generic` subpackage
+'''
+import lazy_loader as lazy
 
-__all__ = [
-    'Mode',
-    # --------------------
-    'GridProtocol',
-    'NodeProtocol',
-    'NodeLocProtocol',
-    # --------------------
-    'RegularGraphMaker',
-    'RegularGraph',
-    'LinkedNode',
-    # --------------------
-    'get_last_version',
-    'Patchable',
-    'Serializable',
-    'NoVersions',
-    'GridProtocol',
-    'HashableModel',
-    'UnpackerModel',
-    'available_configs']
+__getattr__, __dir__, __all__ = lazy.attach_stub(__name__, __file__)

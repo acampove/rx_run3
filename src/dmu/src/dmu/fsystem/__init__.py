@@ -1,7 +1,6 @@
-from .server    import Server
-from .temporary import get_tmp_path, get_tmp_dir
+'''
+This file exposes the public symbols of the `dmu.fsystem` subpackage
+'''
+import lazy_loader as lazy
 
-__all__ = [
-    'get_tmp_path',
-    'get_tmp_dir',
-    'Server']
+__getattr__, __dir__, __all__ = lazy.attach_stub(__name__, __file__)

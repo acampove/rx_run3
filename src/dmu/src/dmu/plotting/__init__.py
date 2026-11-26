@@ -1,33 +1,6 @@
-from .plotter_1d import Plotter1D, MissingVariable
-from .plotter_2d import Plotter2D
-from .band       import Style
-from .band       import BandPlotter
-from .band       import BandPlotterConf
-from .config     import DsetOverlayConf, Dataset, PlotConf
-from .config     import OverlayConf
-from .config     import Config2D, Config1D, Axis2DConf, SavingConf, GenericConf, BinningConf, Plot2DConf
-from .config     import StatsConf
-from .config     import LineStyles, PluginConf, VLineConf
+'''
+This file exposes the public symbols of the `dmu.plotting` subpackage
+'''
+import lazy_loader as lazy
 
-__all__ = [
-    'Style',
-    'PlotConf',
-    'OverlayConf',
-    'DsetOverlayConf',
-    'Dataset',
-    'BandPlotterConf',
-    'MissingVariable',
-    'BandPlotter',
-    'Plotter1D',
-    'Plotter2D',
-    'Config2D',
-    'Config1D',
-    'Axis2DConf',
-    'SavingConf',
-    'GenericConf',
-    'BinningConf',
-    'Plot2DConf',
-    'StatsConf',
-    'LineStyles',
-    'PluginConf',
-    'VLineConf']
+__getattr__, __dir__, __all__ = lazy.attach_stub(__name__, __file__)

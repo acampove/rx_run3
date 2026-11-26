@@ -49,7 +49,7 @@ def _get_rdf(
 
     return rdf
 # ----------------------
-def plot(project : Project, qsq : Qsq, trigger : Trigger):
+def plot_refitting(project : Project, qsq : Qsq, trigger : Trigger):
     '''
     Parameters
     -----------------

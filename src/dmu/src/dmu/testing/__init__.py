@@ -1,15 +1,6 @@
-from .stats import get_nll
-from .stats import get_model
-from .stats import placeholder_fit
-from .stats import SumLiteral
+'''
+This file exposes the public symbols of the `dmu.testing` subpackage
+'''
+import lazy_loader as lazy
 
-from . import utilities
-from . import pytest_utilities
-
-__all__ = [
-    'utilities',
-    'pytest_utilities',
-    'placeholder_fit',
-    'get_nll',
-    'get_model',
-    'SumLiteral']
+__getattr__, __dir__, __all__ = lazy.attach_stub(__name__, __file__)

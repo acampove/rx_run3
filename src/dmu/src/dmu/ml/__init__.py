@@ -1,13 +1,6 @@
-from .cv_classifier  import CVClassifier
-from .cv_performance import CVPerformance
-from .cv_diagnostics import CVDiagnostics
-from .train_mva      import TrainMva, NoFeatureInfo
+'''
+This file exposes the public symbols of the `dmu.ml` subpackage
+'''
+import lazy_loader as lazy
 
-
-__all__ = [
-    'CVClassifier',
-    'CVPerformance',
-    'CVDiagnostics',
-    'TrainMva',
-    'NoFeatureInfo',
-]
+__getattr__, __dir__, __all__ = lazy.attach_stub(__name__, __file__)

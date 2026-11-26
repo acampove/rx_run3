@@ -1,3 +1,6 @@
-from .atr_mgr import AtrMgr
+'''
+This file exposes the public symbols of the `dmu.rdataframe` subpackage
+'''
+import lazy_loader as lazy
 
-__all__ = ['AtrMgr']
+__getattr__, __dir__, __all__ = lazy.attach_stub(__name__, __file__)
