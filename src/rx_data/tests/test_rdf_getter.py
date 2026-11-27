@@ -116,8 +116,16 @@ class Data:
         'hop_mass',
         'hop_alpha',
         'swp_cascade_mass_swp',
-        'swp_jpsi_misid_mass_swp',
         ]
+
+    l_branch_friends_rk = [
+        'swp_jpsi_misid_mass_swp',
+    ]
+
+    l_branch_friends_rkst = [
+        'swp_jpsi_misid_kaon_mass_swp',
+        'swp_jpsi_misid_pion_mass_swp',
+    ]
 
     l_branch_common = [
         'th_l1_l2',
@@ -126,6 +134,7 @@ class Data:
         'q2']
 
     l_branch_ee = l_branch_common + [
+        'cat_ee',
         'L1_TRACK_PT',
         'L1_TRACK_ETA',
         'L1_TRACK_P',
@@ -192,7 +201,7 @@ def _name_from_raw_name(name : str) -> str:
 # ------------------------------------------------
 def _check_branches(
     rdf          : RDF.RNode,
-    is_ee        : bool,
+    trigger      : Trigger,
     is_mc        : bool,
     friends      : bool = True,
     brem_track_2 : bool = True) -> None:
@@ -204,12 +213,18 @@ def _check_branches(
     else:
         l_branch_ee = Data.l_branch_ee
 
-    l_branch = l_branch_ee if is_ee else Data.l_branch_mm
+    l_branch = l_branch_ee if trigger.is_electron else Data.l_branch_mm
     if is_mc:
         l_branch = Data.l_branch_mc + l_branch
 
     if friends:
         l_branch = l_branch + Data.l_branch_friends
+
+    if friends and trigger.project == Project.rk:
+        l_branch = l_branch + Data.l_branch_friends_rk
+
+    if friends and trigger.project == Project.rkst:
+        l_branch = l_branch + Data.l_branch_friends_rkst
 
     for branch in l_branch:
         if branch in l_name:
@@ -358,6 +373,32 @@ def _plot_hop(rdf : RDF.RNode, test : str, out_dir : Path) -> None:
     plt.title(test)
     plt.savefig(f'{test_dir}/hop_alpha.png')
     plt.close()
+# ------------------------------------------------
+def _plot_cat_ee(rdf : RDF.RNode, test : str, out_dir : Path) -> None:
+    '''
+    Plots the candidate category, defined through get_cat_ee, for electron candidates
+
+    Parameters
+    -------------
+    rdf    : Dataframe containing the cat_ee column
+    test   : Name of the test, used as title and subdirectory
+    out_dir: Directory where the plot will be saved
+    '''
+    test_dir = f'{out_dir}/{test}'
+    os.makedirs(test_dir, exist_ok=True)
+
+    arr_cat = rdf.AsNumpy(['cat_ee'])['cat_ee']
+
+    plt.hist(arr_cat, bins=4, range=(-1.5, 2.5))
+    plt.xticks([-1, 0, 1, 2])
+    plt.title(test)
+    plt.grid(axis='y')
+
+    plot_path = f'{test_dir}/cat_ee.png'
+    plt.savefig(plot_path)
+    plt.close()
+
+    log.info(f'Saving to: {plot_path}')
 # ------------------------------------------------
 def _apply_selection(
         rdf      : RDF.RNode,
@@ -536,7 +577,7 @@ def _run_default_checks(
 
     _check_branches(
         rdf,
-        is_ee        = 'MuMu' not in trigger,
+        trigger      = trigger,
         is_mc        = False,
         friends      = friends,
         brem_track_2 = brem_track_2)
@@ -547,6 +588,10 @@ def _run_default_checks(
         rdf          = rdf,
         trigger      = trigger,
         test_name    = f'{test_name}_{sample}')
+
+    if trigger.is_electron:
+        log.debug(f'Plotting cat_ee for: {test_name}_{sample}')
+        _plot_cat_ee(rdf, f'{test_name}_{sample}', out_dir = tmp_path)
 
     if not friends: # Not friends no checks below
         return
@@ -668,12 +713,13 @@ def test_mc_ee(
         return
 
     _print_dotted_branches(rdf)
-    _check_branches(rdf, is_ee=True, is_mc=sample.is_mc)
+    _check_branches(rdf, trigger=trigger, is_mc=sample.is_mc)
 
     _plot_mc_qsq(rdf, f'test_mc/{sample}', sample, out_dir = tmp_path)
     _plot_mva_mass(rdf, f'test_mc/{sample}', out_dir = tmp_path)
     _plot_mva(rdf     , f'test_mc/{sample}', out_dir = tmp_path)
     _plot_hop(rdf     , f'test_mc/{sample}', out_dir = tmp_path)
+    _plot_cat_ee(rdf  , f'test_mc/{sample}', out_dir = tmp_path)
 # ------------------------------------------------
 @pytest.mark.basic
 @pytest.mark.parametrize('sample' , [Component.bpkpmm, Component.bdkstkpijpsimm])
@@ -699,7 +745,7 @@ def test_mc_mm(
         return
 
     _print_dotted_branches(rdf)
-    _check_branches(rdf, is_ee=True, is_mc=sample.is_mc)
+    _check_branches(rdf, trigger=trigger, is_mc=sample.is_mc)
 
     _plot_mc_qsq(rdf, f'test_mc/{sample}', sample, out_dir = tmp_path)
     _plot_mva_mass(rdf, f'test_mc/{sample}', out_dir = tmp_path)
@@ -920,7 +966,7 @@ def test_per_file(
         if 'B0ToKpPim' in trigger:
             continue
 
-        _check_branches(rdf, is_ee = trigger.is_electron, is_mc = sample.is_mc)
+        _check_branches(rdf, trigger=trigger, is_mc=sample.is_mc)
 
         _plot_mva_mass(rdf, f'{name}_{sample}', out_dir = tmp_path)
         _plot_mva(rdf     , f'{name}_{sample}', out_dir = tmp_path)
@@ -973,7 +1019,7 @@ def test_q2_track_electron(
     if 'B0ToKpPim' in trigger:
         return
 
-    _check_branches(rdf, is_ee=True, is_mc = sample.is_mc)
+    _check_branches(rdf, trigger=trigger, is_mc=sample.is_mc)
 # ------------------------------------------------
 @pytest.mark.parametrize('sample' , [Component.data_24_md_c2, Component.bdkstkpimm])
 @pytest.mark.parametrize('trigger', [Trigger.rk_mm_os, Trigger.rkst_mm_os])
@@ -997,7 +1043,7 @@ def test_q2_track_muon(
     if 'B0ToKpPim' in trigger:
         return
 
-    _check_branches(rdf, is_ee=False, is_mc=sample.is_mc)
+    _check_branches(rdf, trigger=trigger, is_mc=sample.is_mc)
 # ------------------------------------------------
 @pytest.mark.parametrize('sample' , [Component.data_24_md_c2, Component.bpkpjpsiee])
 @pytest.mark.parametrize('trigger', [Trigger.rk_ee_os])
@@ -1014,7 +1060,7 @@ def test_brem_track_2(
     rep = rdf.Report()
     rep.Print()
 
-    _check_branches(rdf, is_ee=True, is_mc=sample.is_mc)
+    _check_branches(rdf, trigger=trigger, is_mc=sample.is_mc)
 
     _plot_brem_track_2(rdf, sample, 'brem_track_2', out_dir = tmp_path)
 # ------------------------------------------------
@@ -1032,7 +1078,7 @@ def test_check_vars(sample : Component, trigger : Trigger):
     gtr = RDFGetter(sample=sample, trigger=trigger)
     rdf = gtr.get_rdf(per_file=False)
 
-    _check_branches(rdf, is_ee=True, is_mc=sample.is_mc)
+    _check_branches(rdf, trigger=trigger, is_mc=sample.is_mc)
 
     _print_dotted_branches(rdf)
 # ------------------------------------------------
