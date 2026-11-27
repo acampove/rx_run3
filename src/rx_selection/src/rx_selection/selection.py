@@ -294,7 +294,7 @@ def save_cutflow(
 
     cf_path = path / 'cutflow.md'
     log.info(f'Saving cutflow to: {cf_path}')
-    df.to_markdown(cf_path)
+    df.to_markdown(cf_path, intfmt=',')
 
     ct_path = path / 'cuts.json'
     log.info(f'Saving cuts to: {ct_path}')
