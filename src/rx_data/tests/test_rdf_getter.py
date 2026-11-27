@@ -578,7 +578,7 @@ def _run_default_checks(
     _check_branches(
         rdf,
         trigger      = trigger,
-        is_mc        = False,
+        is_mc        = sample.is_mc,
         friends      = friends,
         brem_track_2 = brem_track_2)
 
@@ -988,9 +988,6 @@ def test_electron(kind : str, trigger : Trigger, tmp_path : Path):
     with RDFGetter.max_entries(50_000):
         gtr = RDFGetter(sample=sample, trigger=trigger)
         rdf = gtr.get_rdf(per_file=False)
-
-    if 'B0ToKpPim' in trigger:
-        return
 
     _run_default_checks(
         rdf      = rdf,
