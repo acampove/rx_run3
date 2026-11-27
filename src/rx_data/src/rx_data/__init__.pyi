@@ -6,6 +6,7 @@ from .spec_maker              import Specification
 from .ntuple_partitioner      import NtuplePartitioner
 from .stats                   import Stats
 from .utilities               import df_from_rdf
+from .numba_definitions       import get_cat_ee
 from .electron_bias_corrector import ElectronBiasCorrector
 from .filtered_stats          import FilteredStats
 from .ganga_info              import GangaInfo
@@ -75,6 +76,7 @@ __all__ = [
     'RDFRenamer',
     'Stats',
     'df_from_rdf',
+    'get_cat_ee',
     'DBMaker',
     'DBMakerConf',
     'Specification',

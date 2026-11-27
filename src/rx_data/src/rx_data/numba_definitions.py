@@ -3,6 +3,10 @@ Module holding functions meant to be used by ROOT through numba, in order to def
 '''
 import ROOT
 
+from typing import Final
+
+_AREAS : Final[list[int]] = [0, 1, 2]
+'''Allowed areas'''
 
 @ROOT.Numba.Declare(['int'] * 4, 'int')
 def get_cat_ee(
@@ -25,6 +29,11 @@ def get_cat_ee(
      1: One photon only is in the inner calorimeter
      2: Two photons are in the inner calorimeter
     '''
+    if l1_brem_area not in _AREAS:
+        return -1
+
+    if l2_brem_area not in _AREAS:
+        return -1
 
     if l1_hasbrem == 0 and l2_hasbrem == 0:
         return 0
@@ -41,4 +50,4 @@ def get_cat_ee(
     if inner_1 and inner_2:
         return 2
 
-    return -1
+    return 0
