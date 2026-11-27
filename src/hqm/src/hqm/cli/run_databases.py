@@ -1,9 +1,12 @@
 '''
 Script used to steer creation of databases
 '''
+import typer
 
+from ROOT            import EnableImplicitMT
 from rx_common       import Trigger, Component
 from typing          import Final
+from dmu             import LogStore
 from .build_database import build_database
 
 _ITEMS: Final[list[tuple[Trigger, Component]]] = [
@@ -21,10 +24,18 @@ _ITEMS: Final[list[tuple[Trigger, Component]]] = [
     (Trigger.rk_ee_os  , Component.data_24       ),
 ]
 
-def run_databases() -> None:
+nthreads_opt = typer.Option(1, '-n', help='Number of threads')
+
+log=LogStore.add_logger('hqm:run_databases')
+# ----------------------
+def run_databases(nthreads : int = nthreads_opt) -> None:
     '''
     Run build-database across predefined trigger and component combinations
     '''
+    if nthreads > 1:
+        log.info(f'Using {nthreads} threads')
+        EnableImplicitMT(nthreads)
+
     for trigger, comp in _ITEMS:
         build_database(
             trigger = trigger,
