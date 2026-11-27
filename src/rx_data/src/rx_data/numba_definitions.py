@@ -5,7 +5,7 @@ import ROOT
 
 from typing import Final
 
-_AREAS : Final[list[int]] = [0, 1, 2]
+_AREAS : Final[tuple[int, ...]] = (0, 1, 2)
 '''Allowed areas'''
 
 @ROOT.Numba.Declare(['int'] * 4, 'int')
