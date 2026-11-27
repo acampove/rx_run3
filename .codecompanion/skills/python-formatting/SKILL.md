@@ -3,6 +3,15 @@ name       : python-formatting
 description: Python formatting and coding conventions for this project.
 ---
 
+# Type annotations
+
+- Always use type annotations both for arguments and return values.
+- Use annotations for container declarations, e.g.
+
+```python
+names : list[str] = ['a', 'b']
+```
+
 # Loops
 
 - Always prefer early returns, e.g. do: 
@@ -142,7 +151,6 @@ import math
 import pytest
 
 from dmu         import LogStore
-from typing      import Any
 from dmu.generic import caching
 ```
 
