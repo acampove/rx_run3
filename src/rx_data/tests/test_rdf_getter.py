@@ -17,6 +17,7 @@ from pathlib        import Path
 from ROOT           import RDataFrame, RDF, EnableImplicitMT
 from dmu            import LogStore
 from dmu.plotting   import Plotter2D
+from dmu.plotting   import Config2D
 from dmu.generic    import utilities as gut
 from dmu.rdataframe import utilities as ut
 
@@ -429,20 +430,22 @@ def _plot_mc_qsq(rdf : RDF.RNode, test : str, sample : str, out_dir : Path) -> N
     plt.close()
 # ------------------------------------------------
 def _plot_ext(rdf : RDF.RNode, sample : str, out_dir : Path) -> None:
-    cfg = {
+    data = {
             'saving'   : {'plt_dir' : f'{out_dir}/ext'},
             'general'  : {'size' : [20, 10]},
             'plots_2d' :
-            [['L1_PIDe', 'L2_PIDe', 'weight', f'PIDe_wgt_{sample}', True],
-             ['L1_PIDe', 'L2_PIDe',     None, f'PIDe_raw_{sample}', True]],
+            [
+             {'varx':'L1_PIDe', 'vary' : 'L2_PIDe', 'wgt' : 'weight', 'name' : f'PIDe_wgt_{sample}', 'log' : True},
+             {'varx':'L1_PIDe', 'vary' : 'L2_PIDe', 'wgt' : 'weight', 'name' : f'PIDe_raw_{sample}', 'log' : False}],
             'axes' :
             {
-                'L1_PIDe' : {'binning' : [-5, 13, 60], 'label': r'$\Delta LL(e^+)$'},
-                'L2_PIDe' : {'binning' : [-5, 13, 60], 'label': r'$\Delta LL(e^-)$'},
+                'L1_PIDe' : {'binning' : {'low' : -5, 'high' : 13, 'n_bins' : 60}, 'label': r'$\Delta LL(e^+)$'},
+                'L2_PIDe' : {'binning' : {'low' : -5, 'high' : 13, 'n_bins' : 60}, 'label': r'$\Delta LL(e^-)$'},
                 },
             }
 
-    ptr=Plotter2D(rdf=rdf, cfg=cfg)
+    cfg = Config2D.model_validate(obj = data, strict = False, extra = 'forbid')
+    ptr = Plotter2D(rdf=rdf, cfg=cfg)
     ptr.run()
 # ------------------------------------------------
 def _check_ext(rdf : RDF.RNode) -> None:
