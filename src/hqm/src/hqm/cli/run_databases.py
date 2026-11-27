@@ -23,7 +23,7 @@ _ITEMS: Final[list[tuple[Trigger, Component]]] = [
 
 def run_databases() -> None:
     '''
-    Run build-database across predefined tag and channel pairs
+    Run build-database across predefined trigger and component combinations
     '''
     for trigger, comp in _ITEMS:
         build_database(
