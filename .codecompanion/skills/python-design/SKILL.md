@@ -3,6 +3,13 @@ name       : python-design
 description: Skill used to specify how python projects should be structured
 ---
 
+# Containers
+
+- Do not use `zip` if it is possible to create an abstraction that bundles the zipped containers. 
+- When using `zip`, ALWAYS use `strict=True`
+
+# Syntax
+
 This project Uses Python 3.13, stick to features specific to 3.13. e.g. 
 
 - Do not use `Union`, use `|`
