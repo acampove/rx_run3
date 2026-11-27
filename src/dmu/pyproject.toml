@@ -17,4 +17,4 @@ dmu                 = 'dmu_scripts.cli:app'
 dmu_data = ['**/*.json', '**/*.toml', '**/*.yaml', '**/*.txt']
 
 [tool.setuptools]
-script-files = ['src/dmu_scripts/passwords/read_password']
+script-files = ['bin/read_password', 'bin/froot']
