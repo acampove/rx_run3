@@ -17,9 +17,10 @@ from rx_common          import Component, Trigger
 from .spec_maker        import SpecMaker
 from .rdf_loader        import RDFLoader
 from .rdf_renamer       import RDFRenamer
-from .numba_definitions import get_cat_ee #noqa: F401
+from .numba_definitions import get_cat_ee
 
 log=LogStore.add_logger('rx_data:rdf_getter')
+_  = get_cat_ee # Numba declared function, not meant to be actually used, this silences warning
 # ---------------------------------------------------
 class AlreadySetColumns(Exception):
     '''
