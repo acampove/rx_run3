@@ -13,7 +13,7 @@ def get_cat_ee(
     l1_hasbrem  : int,
     l2_hasbrem  : int,
     l1_brem_area: int,
-    l2_brem_area: int):
+    l2_brem_area: int) -> int:
     '''
     Parameters
     ------------------
