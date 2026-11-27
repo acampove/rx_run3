@@ -24,7 +24,7 @@ columns:
   - q2_dtf
   - q2
   - block
-  - cat_ee
+  - cat
   # --------------
   # Fitting
   # --------------
