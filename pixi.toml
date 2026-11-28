@@ -171,7 +171,7 @@ test-hqm        = {
     cmd         = 'pytest src/hqm/tests/test_config.py',
     description = 'Run hqm tests outside podman container' }
 test-dmu        = {
-    cmd         = 'pytest src/dmu --ignore=src/dmu/tests/stats --ignore=src/dmu/tests/ml --ignore=src/dmu/tests/plotting --ignore=src/dmu/tests/rfile --ignore=src/dmu/tests/testing',
+    cmd         = 'pytest src/dmu --ignore=src/dmu/tests/stats --ignore=src/dmu/tests/rfile --ignore=src/dmu/tests/testing',
     description = 'Run dmu tests outside the podman container' }
 test-sel        = {
     cmd         = 'pytest src/rx_selection/tests/test_selection.py src/rx_selection/tests/test_registry.py',
