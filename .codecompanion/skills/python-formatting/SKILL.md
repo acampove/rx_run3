@@ -3,8 +3,39 @@ name       : python-formatting
 description: Python formatting and coding conventions for this project.
 ---
 
-# Type annotations
+# Functions
 
+## Arguments
+
+- When writting functions, avoid using more than four arguments.
+- When more than two arguments are present, use multiple lines, e.g.:
+
+```python
+def fun(
+    arg1 : int,
+    arg2 : int,
+    arg3 : int,
+    ...
+)
+```
+
+`self`, `cls`, etc are meant to be treated as another argument.
+
+# Enums
+
+## StrEnum
+
+- When using these use `auto` unless instructed otherwise, e.g. do:
+
+```python
+class Particles(StrEnum):
+    proton   = auto()
+    electron = auto()
+    neutron  = auto()
+```
+
+
+# Type annotations
 - Always use type annotations both for arguments and return values.
 - Use annotations for container declarations, e.g.
 
