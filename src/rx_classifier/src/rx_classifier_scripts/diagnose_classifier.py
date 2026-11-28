@@ -1,104 +1,105 @@
 '''
 Script with code used to make diagnostics plots for classifiers
 '''
-import os
 import glob
-import argparse
-from importlib.resources   import files
-from dataclasses           import dataclass
+import os
 
-import yaml
 import joblib
 import mplhep
 import matplotlib.pyplot as plt
 
-from ROOT                  import RDataFrame
+import tyro
+
+from pathlib               import Path
+from ROOT                  import RDF
+from rx_classifier         import DiagnosticsArgs
+from rx_classifier         import DiagnosticsToolConf
+from rx_common             import Qsq
 from rx_data.rdf_getter    import RDFGetter
 from rx_selection          import selection as sel
-from dmu.ml.cv_diagnostics import CVDiagnostics
-from dmu.ml.cv_classifier  import CVClassifier
 from dmu.logging.log_store import LogStore
+from dmu.ml.configs        import CVDiagnosticsConf
+from dmu.ml.cv_classifier  import CVClassifier
+from dmu.ml.cv_diagnostics import CVDiagnostics
 
 log = LogStore.add_logger('rx_classifier:diagnose_classifier')
-#---------------------------------
-@dataclass
-class Data:
-    '''
-    Class used to store shared information
-    '''
-    max_path    = 700
-    sample      : str
-    trigger     : str
-    q2bin       : str
-    conf        : str
-    cfg         : dict
-    max_entries : int
-    l_model     : list
-    log_level   : int
-
-    mva_dir     : str
-    data_dir    : str
-#---------------------------------
-def _get_args():
-    '''
-    Use argparser to put options in Data class
-    '''
-    parser = argparse.ArgumentParser(description='Script used to run diagnostic checks for classifier models')
-    parser.add_argument('-s', '--sample'     , type=str, help='Sample name, meant to exist inside input_dir', required=True)
-    parser.add_argument('-t', '--trigger'    , type=str, help='HLT trigger'                                 , required=True)
-    parser.add_argument('-q', '--q2bin'      , type=str, help='q2 bin'                                      , required=True, choices=['low', 'central', 'jpsi', 'high'])
-    parser.add_argument('-c', '--conf'       , type=str, help='Version of config file'                      , required=True)
-    parser.add_argument('-l', '--log_level'  , type=int, help='Logging level', default=20, choices=[10, 20, 30])
-    parser.add_argument('-m', '--max_entries', type=int, help='Limit datasets entries to this value', default=-1)
-    args = parser.parse_args()
-
-    Data.sample      = args.sample
-    Data.trigger     = args.trigger
-    Data.q2bin       = args.q2bin
-    Data.conf        = args.conf
-    Data.max_entries = args.max_entries
-    Data.log_level   = args.log_level
 # -------------------------------
-def _initialize() -> None:
-    _get_args()
+# REVIEW: I do not think yo uneed a function for this
+def _load_config(args : DiagnosticsArgs) -> DiagnosticsToolConf:
+    '''
+    Loads the YAML configuration and validates it with the DiagnosticsToolConf model
 
-    Data.data_dir = os.environ['DATADIR']
-    Data.mva_dir  = os.environ['MVADIR']
+    args: Configuration of the diagnostics tool
+    '''
+    loc = f'diagnostics/{args.conf}.yaml'
 
-    LogStore.set_level('rx_classifier:diagnose_classifier', Data.log_level)
-    LogStore.set_level('dmu:ml:cv_diagnostics'            , Data.log_level)
+    return DiagnosticsToolConf.from_package(package = 'rx_classifier_data', loc = loc)
+# -------------------------------
+def _initialize(args : DiagnosticsArgs) -> None:
+    '''
+    Sets the log levels and the plotting style
 
-    _load_config()
+    args: Configuration of the diagnostics tool
+    '''
+    LogStore.set_level('rx_classifier:diagnose_classifier', args.log_level)
+    LogStore.set_level('dmu:ml:cv_diagnostics'           , args.log_level)
+
     plt.style.use(mplhep.style.LHCb2)
-
-    out_dir = Data.cfg['diagnostics']['output']
-    plt_dir = f'{out_dir}/{Data.q2bin}/{Data.sample}_{Data.trigger}'
-    Data.cfg['diagnostics']['output'] = plt_dir
-    Data.cfg['diagnostics']['correlations']['target']['overlay']['saving']['plt_dir'] = plt_dir
-    Data.cfg['diagnostics']['correlations']['figure']['title'] = f'{Data.sample}; {Data.q2bin}'
 # -------------------------------
-def _load_config() -> None:
-    conf_path = files('rx_classifier_data').joinpath(f'diagnostics/{Data.conf}.yaml')
+def _update_paths(cfg_diag : CVDiagnosticsConf, args : DiagnosticsArgs) -> CVDiagnosticsConf:
+    '''
+    Updates the output paths and the plot title, from the sample, trigger and q2bin
 
-    with open(conf_path, encoding='utf-8') as ofile:
-        Data.cfg = yaml.safe_load(ofile)
+    cfg_diag: Diagnostics configuration to update
+    args    : Configuration of the diagnostics tool
+    '''
+    plt_dir = f'{cfg_diag.output}/{args.q2bin}/{args.sample}_{args.trigger}'
+    cfg_diag= cfg_diag.model_copy(update = {'output' : plt_dir})
+
+    correlations = cfg_diag.correlations
+    if correlations is None:
+        log.warning('No correlations section found in configuration')
+
+        return cfg_diag
+
+    figure = correlations.figure.model_copy(update = {'title' : f'{args.sample}; {args.q2bin}'})
+
+    overlay = correlations.target.overlay
+    if overlay is not None:
+        saving  = overlay.saving.model_copy(update = {'plt_dir' : plt_dir})
+        overlay = overlay.model_copy(update = {'saving' : saving})
+        target  = correlations.target.model_copy(update = {'overlay' : overlay})
+        correlations = correlations.model_copy(update = {'target' : target})
+
+    correlations = correlations.model_copy(update = {'figure' : figure})
+
+    return cfg_diag.model_copy(update = {'correlations' : correlations})
 # -------------------------------
-def _path_to_name(path : str) -> str:
-    name = os.path.basename(path)
+def _path_to_name(path : Path) -> str:
+    '''
+    Returns the name of a sample from its YAML file path
+
+    path: Path to the YAML file defining the sample
+    '''
+    name = path.name
     name = name.replace('.yaml', '')
 
     return name
 # -------------------------------
-def _apply_selection(rdf : RDataFrame) -> RDataFrame:
-    if   'EE'   in Data.trigger:
-        analysis = 'EE'
-    elif 'MuMu' in Data.trigger:
-        analysis = 'MM'
-    else:
-        raise ValueError(f'Cannot determine analysis from: {Data.trigger}')
+def _apply_selection(rdf : RDF.RNode, args : DiagnosticsArgs) -> RDF.RNode:
+    '''
+    Applies the selection to the dataframe and returns the updated dataframe
 
-    d_sel        = sel.selection(project='RK', analysis=analysis, q2bin=Data.q2bin, process=Data.sample)
-    d_sel['bdt'] = '(1)'
+    rdf : Dataframe to filter
+    args: Configuration of the diagnostics tool
+    '''
+    d_sel = {
+        str(name) : cut for name, cut in sel.selection(
+            q2bin   = args.q2bin,
+            process = args.sample,
+            trigger = args.trigger).items()}
+    d_sel['bdt'] = 'true'
+
     for name, cut in d_sel.items():
         rdf = rdf.Filter(cut, name)
 
@@ -107,50 +108,71 @@ def _apply_selection(rdf : RDataFrame) -> RDataFrame:
 
     return rdf
 # -------------------------------
-def _get_rdf() -> RDataFrame:
-    l_yaml   = Data.cfg['samples']
-    l_sample = { _path_to_name(yaml_path) : f'{Data.data_dir}/{yaml_path}' for yaml_path in l_yaml }
+def _get_rdf(args : DiagnosticsArgs, cfg : DiagnosticsToolConf) -> RDF.RNode:
+    '''
+    Will load and return ROOT dataframe
+
+    args: Configuration of the diagnostics tool
+    cfg : Configuration loaded from the data package
+    '''
+    data_dir = os.environ['DATADIR']
+
+    l_sample = {
+        _path_to_name(path = yaml_path) : str(Path(data_dir) / yaml_path) for yaml_path in cfg.samples}
 
     RDFGetter.samples = l_sample
-    gtr = RDFGetter(sample=Data.sample, trigger=Data.trigger)
-    rdf = gtr.get_rdf()
-    rdf = _apply_selection(rdf)
+    gtr = RDFGetter(sample = args.sample, trigger = args.trigger)
+    rdf = gtr.get_rdf(per_file = False)
 
-    if Data.max_entries > 0:
-        rdf = rdf.Filter(f'rdfentry_ < {Data.max_entries}')
+    rdf = _apply_selection(rdf = rdf, args = args)
+
+    if args.max_entries > 0:
+        rdf = rdf.Filter(f'rdfentry_ < {args.max_entries}')
 
     nentries = rdf.Count().GetValue()
-    log.info(f'Using {nentries} entries for {Data.sample}/{Data.trigger}')
+    log.info(f'Using {nentries} entries for {args.sample}/{args.trigger}')
 
     return rdf
 # -------------------------------
-def _get_model() -> list[CVClassifier]:
-    sub_dir = Data.cfg['sub_dir']
-    if Data.q2bin == 'jpsi':
-        q2bin = 'central'
-    else:
-        q2bin = Data.q2bin
+def _get_model(args : DiagnosticsArgs, cfg : DiagnosticsToolConf) -> list[CVClassifier]:
+    '''
+    Will load the trained models for the given q2bin
 
-    path_wc = f'{Data.mva_dir}/{sub_dir}/{q2bin}/*.pkl'
-    l_path  = glob.glob(path_wc)
+    args: Configuration of the diagnostics tool
+    cfg : Configuration loaded from the data package
+    '''
+    q2bin = Qsq.central if args.q2bin == Qsq.jpsi else args.q2bin
+
+    path_wc = Path(os.environ['MVADIR']) / cfg.sub_dir / q2bin / '*.pkl'
+    l_path  = glob.glob(str(path_wc))
 
     if len(l_path) == 0:
+        log.error(f'No Files found in {path_wc}')
         raise FileNotFoundError(f'No Files found in {path_wc}')
 
-    l_model = [ joblib.load(path) for path in l_path ]
+    l_model = [joblib.load(path) for path in l_path]
 
     return l_model
 # -------------------------------
-def main():
+def main() -> None:
     '''
     Start here
     '''
-    _initialize()
+    args = tyro.cli(DiagnosticsArgs)
 
-    l_model = _get_model()
-    rdf     = _get_rdf()
+    cfg = _load_config(args = args)
 
-    cvd = CVDiagnostics(models=l_model, rdf=rdf, cfg=Data.cfg['diagnostics'])
+    _initialize(args = args)
+
+    l_model = _get_model(args = args, cfg = cfg)
+    rdf     = _get_rdf(args = args, cfg = cfg)
+
+    cfg_diag = _update_paths(cfg_diag = cfg.diagnostics, args = args)
+
+    cvd = CVDiagnostics(
+        models = l_model,
+        rdf    = rdf,
+        cfg    = cfg_diag)
     cvd.run()
 # -------------------------------
 if __name__ == '__main__':

@@ -1,161 +1,102 @@
 '''
 Script in charge of training classifier
 '''
-
-import os
 import glob
-import random
+import os
 import shutil
-import argparse
-
-from importlib.resources import files
+import tempfile
 
 import matplotlib.pyplot as plt
 import mplhep
-import yaml
 import ROOT
-
-from omegaconf             import DictConfig
-from ROOT                  import RDataFrame, RDF, kWarning
-from rx_selection          import selection as sel
-from rx_data.rdf_getter    import RDFGetter
+import tyro
 
 import dmu.generic.utilities as gut
+
+from pathlib import Path
+from typing  import Literal
+
+from ROOT                import RDF, RDataFrame, kWarning
+from rx_classifier       import ClassifierConf
+from rx_classifier       import ClassifierSample
+from rx_classifier       import TrainToolConf
+from rx_common           import Component
+from rx_common           import Trigger
+from rx_data.rdf_getter  import RDFGetter
+from rx_selection        import selection as sel
+
 from dmu.logging.log_store import LogStore
 from dmu.ml.train_mva      import TrainMva
 from dmu.rdataframe        import utilities as rut
 
 ROOT.gErrorIgnoreLevel = kWarning
 log = LogStore.add_logger('rx_classifier:train_classifier')
-#---------------------------------
-class Data:
+
+SampleKind = Literal['sig', 'bkg']
+'''Kinds of samples used in the training'''
+
+_CACHE = tempfile.TemporaryDirectory(prefix = 'rx_classifier_')
+'''Temporary directory where the merged samples are stored during the run'''
+# -------------------------------------
+def _load_config(tool : TrainToolConf) -> ClassifierConf:
     '''
-    Class meant to hold data to be shared
+    Loads the YAML configuration, validates it and overrides its paths
+
+    tool: Configuration of the training tool
     '''
-    root_regex  = r'\d{3}_\d{3}.root'
-    ana_dir     = os.environ['ANADIR']
-    cfg_dict    : dict
-    cfg_name    : str
-    version     : str
-    project     : str
-    q2bin       : str
-    opt_ntrial  : int
-    workers     : int
-    max_entries : int
-    log_level   : int
-    plot_only   : bool
-    load_trained: bool
+    loc     = f'classification/{tool.project}/{tool.version}/{tool.cfg_name}.yaml'
+    ana_dir = Path(os.environ['ANADIR'])
 
-    ran_val     = random.randint(10**9, 10**10 - 1)
-    user        = os.environ['USER']
-    cache_dir   = f'/tmp/{user}/rx_classifier/{ran_val}/cache/train_classifier/samples'
-#---------------------------------
-def _override_path(path : str) -> str:
-    if 'VERSION' not in path:
-        raise ValueError(f'VERSION expected in: {path}')
+    cfg         = ClassifierConf.from_package(package = 'rx_classifier_data', loc = loc)
+    saving      = cfg.saving.with_version(
+        version = tool.version,
+        q2bin   = tool.q2bin,
+        ana_dir = ana_dir)
+    diagnostics = None if cfg.diagnostics is None else cfg.diagnostics.with_version(
+        version = tool.version,
+        q2bin   = tool.q2bin,
+        ana_dir = ana_dir)
 
-    replacement = f'{Data.version}/{Data.q2bin}'
-
-    path = path.replace('VERSION', replacement)
-    path = f'{Data.ana_dir}/{path}'
-
-    log.info(f'Using output path: {path}')
-
-    return path
-#---------------------------------
-def _reformat_config(cfg : dict) -> dict:
-    path = cfg['saving']['output']
-    cfg['saving']['output']     = _override_path(path)
-    cfg['training']['features'] = cfg['features'][Data.q2bin]
-
-    if 'diagnostics' in cfg:
-        out_dir = cfg['diagnostics']['output']
-        cfg['diagnostics']['output'] = _override_path(out_dir)
-
-    d_corr = cfg['diagnostics']['correlations']['target']
-    if 'overlay' in d_corr:
-        d_save  = d_corr['overlay']['saving']
-        plt_dir = d_save['plt_dir']
-        d_save['plt_dir'] = _override_path(plt_dir)
-
-    return cfg
-#---------------------------------
-def _reformat_hyperparameters(cfg : dict) -> dict:
-    d_common_hyper = cfg.get('hyper', {})
-    d_q2hyper      = cfg['training']['hyper'][Data.q2bin]
-
-    d_common_hyper.update(d_q2hyper)
-
-    cfg['training']['hyper'] = d_common_hyper
-
-    return cfg
-#---------------------------------
-def _load_config():
+    return cfg.model_copy(update = {'saving' : saving, 'diagnostics' : diagnostics})
+# -------------------------------------
+def _initialize(tool : TrainToolConf) -> None:
     '''
-    Will load YAML file config
-    '''
+    Sets the logging levels and the plotting style
 
-    cfg_path = files('rx_classifier_data').joinpath(f'classification/{Data.project}/{Data.version}/{Data.cfg_name}.yaml')
-    cfg_path = str(cfg_path)
-    if not os.path.isfile(cfg_path):
-        raise FileNotFoundError(f'Could not find: {cfg_path}')
-
-    with open(cfg_path, encoding='utf-8') as ifile:
-        cfg_dict = yaml.safe_load(ifile)
-        cfg_dict = _reformat_config(cfg_dict)
-        cfg_dict = _reformat_hyperparameters(cfg_dict)
-
-    Data.cfg_dict = cfg_dict
-#---------------------------------
-def _parse_args():
+    tool: Configuration of the training tool
     '''
-    Use argparser to put options in Data class
-    '''
-    parser = argparse.ArgumentParser(description='Used to train classifier based on config file')
-    parser.add_argument('-v', '--version'    , type=str, help='Version of config files', required=True)
-    parser.add_argument('-c', '--cfg_name'   , type=str, help='Kind of config file'    , required=True)
-    parser.add_argument('-P', '--project'    , type=str, help='Project, e.g rk'        , required=True, choices=['rk', 'rkst'])
-    parser.add_argument('-q', '--q2bin'      , type=str, help='q2bin'                  , required=True, choices=['low', 'central', 'jpsi', 'psi2S', 'high'])
-    parser.add_argument('-l', '--log_level'  , type=int, help='Logging level', default=20, choices=[10, 20, 30])
-    parser.add_argument('-n', '--opt_ntrial' , type=int, help='Number of tries for hyperparameter optimization', default=0)
-    parser.add_argument('-w', '--workers'    , type=int, help='Number of processes, if using parallel processing', default=1)
-    parser.add_argument('-m', '--max_entries', type=int, help='Limit datasets entries to this value', default=-1)
-    parser.add_argument('-p', '--plot_only'   , action='store_true', help='If used, will only do plots of feature distributions, not training')
-    parser.add_argument('-L', '--load_trained', action='store_true', help='Nothing changes, but instead of training models, will load trained models, which should exist')
-    args = parser.parse_args()
+    LogStore.set_level('rx_classifier:train_classifier', tool.log_level)
+    LogStore.set_level('dmu:ml:train_mva'              , tool.log_level)
+    LogStore.set_level('dmu:plotting:Plotter1D'        , tool.log_level)
 
-    Data.version     = args.version
-    Data.project     = args.project
-    Data.cfg_name    = args.cfg_name
-    Data.workers     = args.workers
-    Data.opt_ntrial  = args.opt_ntrial
-    Data.q2bin       = args.q2bin
-    Data.max_entries = args.max_entries
-    Data.log_level   = args.log_level
-    Data.plot_only   = args.plot_only
-    Data.load_trained= args.load_trained
-# ----------------------
-def _initialize_args(cfg : DictConfig) -> None:
+    plt.style.use(mplhep.style.LHCb2)
+# -------------------------------------
+def _check_existing_model(cfg : ClassifierConf, tool : TrainToolConf) -> None:
     '''
-    Parameters
-    -------------
-    cfg: Configuration used when module is imported
-    '''
-    Data.cfg_name    = cfg.kind
-    Data.q2bin       = cfg.q2bin
-    Data.project     = cfg.project
-    Data.version     = cfg.version
+    Raises an exception if models are found in the output directory, to avoid overriding them
 
-    Data.workers     = 5
-    Data.opt_ntrial  = 0
-    Data.max_entries = -1
-    Data.log_level   = 20
-    Data.plot_only   = False
-    Data.load_trained= False
-#---------------------------------
+    cfg : Configuration of the training
+    tool: Configuration of the training tool
+    '''
+    if tool.plot_only:
+        log.debug('Plot only mode, not checking for existing models')
+        return
+
+    out_dir = cfg.saving.output
+
+    l_model = glob.glob(str(out_dir / 'model_*.pkl'))
+    if not l_model:
+        return
+
+    for model in l_model:
+        log.info(model)
+
+    log.error('Found already existing models')
+    raise ValueError('Already found models')
+# -------------------------------------
 def _merge_dataframes(
     d_rdf : dict[str, RDF.RNode],
-    kind  : str) -> RDF.RNode:
+    kind  : SampleKind) -> RDF.RNode:
     '''
     Takes list of dataframes, one for a different sample, after selection
 
@@ -164,7 +105,7 @@ def _merge_dataframes(
     '''
 
     for sample, rdf, in d_rdf.items():
-        fpath = f'{Data.cache_dir}/{kind}_{sample}.root'
+        fpath = f'{_CACHE}/{kind}_{sample}.root'
         nevt  = rdf.Count().GetValue()
         if nevt == 0:
             log.warning(f'Dataset {sample} empty, not saving it')
@@ -174,131 +115,119 @@ def _merge_dataframes(
             shutil.rmtree(fpath)
 
         log.info(f'Saving temporary file to: {fpath}')
-        rdf.Snapshot('tree', fpath)
+        rdf.Snapshot('tree', str(fpath))
 
-    rdf = RDataFrame('tree', f'{Data.cache_dir}/{kind}_*.root')
+    rdf = RDataFrame('tree', f'{_CACHE}/{kind}_*.root')
 
     return rdf
-#---------------------------------
-def _get_rdf(kind : str) -> RDF.RNode:
+# -------------------------------------
+def _get_sample_settings(
+    kind : SampleKind,
+    cfg  : ClassifierConf) -> ClassifierSample:
+    '''
+    Returns the configuration of one sample kind
+
+    kind: Kind of sample, e.g. sig, bkg
+    cfg : Configuration of the training
+    '''
+    samples = cfg.dataset.samples
+    if samples is None or kind not in samples:
+        log.error(f'No configuration found for sample: {kind}')
+        raise ValueError(f'No configuration found for sample: {kind}')
+
+    return samples[kind]
+# -------------------------------------
+def _get_rdf(
+    kind : SampleKind,
+    cfg  : ClassifierConf,
+    tool : TrainToolConf) -> RDF.RNode:
     '''
     Will load and return ROOT dataframe
 
-    Parameters
-    ---------------------
-    kind (str): kind of dataset to find in config input section
+    kind: Kind of dataset to find in config input section
+    cfg : Configuration of the training
+    tool: Configuration of the training tool
     '''
     log.info(f'Getting dataframe for {kind}')
 
-    sample : str = Data.cfg_dict['dataset']['samples'][kind]['sample']
-    trigger: str = Data.cfg_dict['dataset']['samples'][kind]['trigger']
+    d_sam   = _get_sample_settings(kind = kind, cfg = cfg)
+    sample  = d_sam.sample
+    trigger = d_sam.trigger
 
-    if   isinstance(sample, str):
-        rdf   = _get_sample_rdf(sample=sample, trigger=trigger, kind=kind)
-        d_rdf = {'all' : rdf}
-    elif isinstance(sample, list):
-        log.info(f'Found composed sample: {sample}')
-        d_rdf = { sname : _get_sample_rdf(sample=sname, trigger=trigger, kind=kind) for sname in sample }
-    else:
-        raise ValueError(f'Unexpected value of sample: {sample}')
+    if isinstance(sample, Component):
+        sample = [sample]
 
-    rdf   = _merge_dataframes(d_rdf=d_rdf, kind=kind)
+    d_rdf = {
+        str(sname) : _get_sample_rdf(
+            sample  = sname,
+            trigger = trigger,
+            kind    = kind,
+            cfg     = cfg,
+            tool    = tool) for sname in sample}
 
-    return rdf
-#---------------------------------
-def _get_sample_rdf(sample : str, trigger : str, kind : str) -> RDF.RNode:
-    gtr = RDFGetter(sample=sample, trigger=trigger)
-    rdf = gtr.get_rdf(per_file=False)
-
-    rdf = _apply_selection(rdf, sample, kind)
-
-    _save_cutflow(rdf=rdf, kind=kind, sample=sample)
+    rdf = _merge_dataframes(d_rdf = d_rdf, kind = kind)
 
     return rdf
-#---------------------------------
-def _save_cutflow(
-    rdf   : RDF.RNode,
-    sample: str,
-    kind  : str) -> None:
+# -------------------------------------
+def _get_sample_rdf(
+    sample  : Component,
+    trigger : Trigger,
+    kind    : SampleKind,
+    cfg     : ClassifierConf,
+    tool    : TrainToolConf) -> RDF.RNode:
     '''
-    Parameters
-    ----------------
-    rdf   : Dataframe needed to get the cutflow from
-    sample: Sample associated to dataframe
-    kind  : E.g. bkg, sig
+    Will get the dataframe for one sample, after applying the selection
+
+    sample : Name of the sample
+    trigger: HLT trigger associated to the sample
+    kind   : Kind of sample, e.g. sig, bkg
+    cfg    : Configuration of the training
+    tool   : Configuration of the training tool
     '''
-    log.info(f'Saving cutflow for: {kind}')
+    gtr = RDFGetter(sample = sample, trigger = trigger)
+    rdf = gtr.get_rdf(per_file = False)
 
-    out_dir = Data.cfg_dict['saving']['output']
-    out_dir = f'{out_dir}/input'
-    os.makedirs(out_dir, exist_ok=True)
+    rdf = _apply_selection(
+        rdf    = rdf,
+        sample = sample,
+        kind   = kind,
+        cfg    = cfg,
+        tool   = tool)
 
-    rep = rdf.Report()
-    rep.Print()
+    _save_cutflow(rdf = rdf, sample = sample, kind = kind, cfg = cfg)
 
-    df  = rut.rdf_report_to_df(rep)
-
-    df.to_json(f'{out_dir}/cutflow_{kind}_{sample}.json', indent=2)
-#---------------------------------
-def _save_selection(
-    cuts  : dict[str,str],
-    sample: str,
-    kind  : str) -> None:
-    '''
-    Parameters
-    -----------------
-    cuts  : Selection used to create training sample
-    sample: Sample name, e.g. Bu_Kee_eq_btosllball05_DPC
-    kind  : E.g. sig, bkg
-    '''
-    log.info(f'Saving selection for: {kind}')
-
-    out_dir = Data.cfg_dict['saving']['output']
-    out_dir = f'{out_dir}/input'
-    os.makedirs(out_dir, exist_ok=True)
-
-    gut.dump_json(
-        data      = cuts,
-        exists_ok = True,
-        path      = f'{out_dir}/selection_{kind}_{sample}.yaml')
-#---------------------------------
-def _get_overriding_selection(kind : str) -> dict[str,str]:
-    '''
-    Kind here is bkg or sig
-    '''
-    cfg_sel = Data.cfg_dict['dataset']['selection']
-
-    d_cut   = cfg_sel[kind]
-    if 'override' not in cfg_sel:
-        return d_cut
-
-    if Data.q2bin not in cfg_sel['override']:
-        return d_cut
-
-    d_cut_ext = cfg_sel['override'][Data.q2bin]
-    d_cut.update(d_cut_ext)
-
-    return d_cut
-#---------------------------------
+    return rdf
+# -------------------------------------
 def _apply_selection(
     rdf    : RDF.RNode,
-    sample : str,
-    kind   : str) -> RDF.RNode:
+    sample : Component,
+    kind   : SampleKind,
+    cfg    : ClassifierConf,
+    tool   : TrainToolConf) -> RDF.RNode:
     '''
-    Will:
-      - Take ROOT dataframe and kind (bkg or sig)
-      - Load selection from config
-      - Return dataframe after selection
-    '''
+    Applies the selection to one sample and returns the updated dataframe
 
+    - The selection is obtained from rx_selection, using the sample trigger
+    - Extra cuts can be provided in the configuration, overriding the defaults
+
+    rdf    : Dataframe to filter
+    sample : Name of the sample
+    kind   : Kind of sample, e.g. sig, bkg
+    cfg    : Configuration of the training
+    tool   : Configuration of the training tool
+    '''
     log.info(f'Applying selection to: {sample} ({kind})')
-    trigger = Data.cfg_dict['dataset']['samples'][kind]['trigger']
+    trigger = _get_sample_settings(kind = kind, cfg = cfg).trigger
 
-    d_sel = sel.selection(trigger=trigger, q2bin=Data.q2bin, process=sample)
-    d_cut = _get_overriding_selection(kind=kind)
+    d_sel = {
+        str(name) : cut for name, cut in sel.selection(
+            trigger = trigger,
+            q2bin   = tool.q2bin,
+            process = sample).items()}
+    d_cut = _get_overriding_selection(kind = kind, cfg = cfg, tool = tool)
     d_sel.update(d_cut)
 
-    _save_selection(cuts=d_sel, kind=kind, sample=sample)
+    _save_selection(cuts = d_sel, sample = sample, kind = kind, cfg = cfg)
 
     for cut_name, cut_expr in d_sel.items():
         log.debug(f'{cut_name:<30}{cut_expr}')
@@ -307,61 +236,106 @@ def _apply_selection(
     log.info(f'Cutflow for: {kind}')
 
     return rdf
-#---------------------------------
-def _initialize():
-    _load_config()
-    plt.style.use(mplhep.style.LHCb2)
-
-    os.makedirs(Data.cache_dir, exist_ok=True)
-
-    LogStore.set_level('rx_classifier:train_classifier', Data.log_level)
-    LogStore.set_level('dmu:ml:train_mva'              , Data.log_level)
-    LogStore.set_level('dmu:plotting:Plotter1D'        , Data.log_level)
-# ----------------------
-def _check_existing_model() -> None:
+# -------------------------------------
+def _save_cutflow(
+    rdf    : RDF.RNode,
+    sample : Component,
+    kind   : SampleKind,
+    cfg    : ClassifierConf) -> None:
     '''
-    If the output directory contains models, raise exception
-    In order not to override already trained models
+    Saves the cutflow of one sample to a JSON file
+
+    rdf   : Dataframe needed to get the cutflow from
+    sample: Sample associated to dataframe
+    kind  : E.g. bkg, sig
+    cfg   : Configuration of the training
     '''
-    if Data.plot_only:
-        return
+    log.info(f'Saving cutflow for: {kind}')
 
-    out_dir = Data.cfg_dict['saving']['output']
+    out_dir = cfg.saving.output / 'input'
+    os.makedirs(out_dir, exist_ok=True)
 
-    l_model = glob.glob(f'{out_dir}/model_*.pkl')
-    if not l_model:
-        return
+    rep = rdf.Report()
+    rep.Print()
 
-    for model in l_model:
-        log.info(model)
+    df = rut.rdf_report_to_df(rep)
 
-    raise ValueError('Already found models')
-#---------------------------------
-def main(cfg : DictConfig|None = None):
+    df.to_json(out_dir / f'cutflow_{kind}_{sample}.json', indent=2)
+# -------------------------------------
+def _save_selection(
+    cuts   : dict[str, str],
+    sample : Component,
+    kind   : SampleKind,
+    cfg    : ClassifierConf) -> None:
     '''
-    Parameters
-    --------------
-    cfg: Dictionary with configuration, used when this module is imported
+    Saves the selection used to create one training sample
+
+    cuts  : Selection used to create training sample
+    sample: Sample name, e.g. Bu_Kee_eq_btosllball05_DPC
+    kind  : E.g. bkg, sig
+    cfg   : Configuration of the training
     '''
-    if cfg is None:
-        _parse_args()
-    else:
-        _initialize_args(cfg=cfg)
+    log.info(f'Saving selection for: {kind}')
 
-    _initialize()
+    out_dir = cfg.saving.output / 'input'
+    os.makedirs(out_dir, exist_ok=True)
 
-    _check_existing_model()
+    gut.dump_json(
+        data      = cuts,
+        exists_ok = True,
+        path      = out_dir / f'selection_{kind}_{sample}.yaml')
+# -------------------------------------
+def _get_overriding_selection(
+    kind : SampleKind,
+    cfg  : ClassifierConf,
+    tool : TrainToolConf) -> dict[str, str]:
+    '''
+    Returns the overriding cuts for one sample kind
 
-    with RDFGetter.max_entries(value = Data.max_entries):
-        rdf_sig = _get_rdf(kind='sig')
-        rdf_bkg = _get_rdf(kind='bkg')
+    kind: Kind of sample, e.g. sig, bkg
+    cfg : Configuration of the training
+    tool: Configuration of the training tool
+    '''
+    selection = cfg.dataset.selection
+    if selection is None:
+        log.error(f'No selection found in configuration for: {kind}')
+        raise ValueError(f'No selection found in configuration for: {kind}')
 
-        trn = TrainMva(sig=rdf_sig, bkg=rdf_bkg, cfg=Data.cfg_dict)
-        with trn.use(nworkers=Data.workers):
+    d_cut = dict(selection.sig) if kind == 'sig' else dict(selection.bkg)
+
+    if selection.override is None:
+        return d_cut
+
+    if tool.q2bin not in selection.override:
+        return d_cut
+
+    d_cut.update(selection.override[tool.q2bin])
+
+    return d_cut
+# -------------------------------------
+def main() -> None:
+    '''
+    Will train the classifier
+    '''
+    tool = tyro.cli(TrainToolConf)
+    cfg  = _load_config(tool = tool)
+
+    _initialize(tool = tool)
+
+    _check_existing_model(cfg = cfg, tool = tool)
+
+    with RDFGetter.max_entries(value = tool.max_entries):
+        rdf_sig = _get_rdf(kind = 'sig', cfg = cfg, tool = tool)
+        rdf_bkg = _get_rdf(kind = 'bkg', cfg = cfg, tool = tool)
+
+        cfg_mva = cfg.to_train_mva_conf(q2bin = tool.q2bin)
+        trn     = TrainMva(sig = rdf_sig, bkg = rdf_bkg, cfg = cfg_mva)
+
+        with trn.use(nworkers = tool.workers):
             trn.run(
-            skip_fit    =Data.plot_only,
-            opt_ntrial  =Data.opt_ntrial,
-            load_trained=Data.load_trained)
-#---------------------------------
+                skip_fit     = tool.plot_only,
+                opt_ntrial   = tool.opt_ntrial,
+                load_trained = tool.load_trained)
+# -------------------------------------
 if __name__ == '__main__':
     main()
