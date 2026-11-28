@@ -19,6 +19,7 @@ import yaml
 from pathlib               import Path
 from dmu.ml.train_mva      import TrainMva
 from dmu.ml.cv_classifier  import CVClassifier
+from dmu.ml.configs        import TrainMVAConf
 from dmu.logging.log_store import LogStore
 from .rdf_with_friend      import rdf_with_friend
 
@@ -189,8 +190,8 @@ def get_models(
     '''
     out_dir = Data.out_dir if out_dir is None else out_dir
 
-    cfg                     = get_config(f'ml/tests/{name}.yaml')
-    cfg['saving']['output'] = out_dir
+    cfg = TrainMVAConf.from_package(package = 'dmu_data', loc = f'ml/tests/{name}.yaml')
+    cfg = cfg.model_copy(update = {'saving' : cfg.saving.model_copy(update = {'output' : Path(out_dir)})})
 
     obj = TrainMva(sig=rdf_sig, bkg=rdf_bkg, cfg=cfg)
     auc = obj.run()
