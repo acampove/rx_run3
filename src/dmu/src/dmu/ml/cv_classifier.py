@@ -1,8 +1,6 @@
 '''
 Module holding cv_classifier class
 '''
-import os
-import yaml
 import numpy
 import pandas           as pnd
 import dmu.ml.utilities as ut
@@ -60,21 +58,6 @@ class CVClassifier(GradientBoostingClassifier):
         '''
 
         return self._cfg
-    # ----------------------------------
-    # TODO: The configuration should use the Serializable mixin and this method should not be needed
-    def save_cfg(self, path : str):
-        '''
-        Will save configuration used to train this classifier to YAML
-
-        path: Path to YAML file
-        '''
-        dir_name = os.path.dirname(path)
-        os.makedirs(dir_name, exist_ok=True)
-
-        with open(path, 'w', encoding='utf-8') as ofile:
-            yaml.safe_dump(self._cfg.model_dump(mode='json'), ofile, indent=2)
-
-        log.info(f'Saved config to: {path}')
     # ----------------------------------
     def __str__(self):
         nhash = len(self._s_hash)

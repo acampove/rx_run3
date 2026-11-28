@@ -2,7 +2,6 @@
 Module containing unit tests for CVClassifier
 '''
 
-import yaml
 import numpy
 import pytest
 import joblib
@@ -135,25 +134,4 @@ def test_properties():
 
     log.info(f'Found features: {l_feat}')
     log.info(f'Found hashes: {nhash}')
-# -------------------------------------------------
-# TODO: this test should not exist anymore, the saving functionality is provided by the
-# serializable mixin, which has already been tested
-def test_save_config(tmp_path : Path):
-    '''
-    Test saving of config
-    '''
-
-    cfg_inp = TrainMVAConf.from_package(package = 'dmu_data', loc = 'ml/tests/train_mva.yaml')
-    df_ft, l_lab = _get_train_input()
-
-    model= cls(cfg=cfg_inp)
-    model.fit_model(df_ft, l_lab)
-
-    config_path = tmp_path / 'config.yaml'
-    model.save_cfg(path=str(config_path))
-
-    with open(config_path, encoding='utf-8') as ifile:
-        cfg_out = yaml.safe_load(ifile)
-
-    assert cfg_inp.model_dump(mode='json') == cfg_out
 # -------------------------------------------------
