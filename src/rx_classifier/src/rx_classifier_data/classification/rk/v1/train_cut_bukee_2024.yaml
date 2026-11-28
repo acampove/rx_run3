@@ -18,10 +18,8 @@ dataset :
       max_ll_pt  : 'TMath::Max(L1_PT , L2_PT)'
       min_ll_ipc : 'TMath::Min(L1_IPCHI2_OWNPV, L2_IPCHI2_OWNPV)'
       max_ll_ipc : 'TMath::Max(L1_IPCHI2_OWNPV, L2_IPCHI2_OWNPV)'
-training :
-    nfold    : 10
-    rdm_stat : 1
-    features :
+features :
+    low    : &features
         - B_PT
         - B_IPCHI2_OWNPV
         - B_FDCHI2_OWNPV
@@ -40,17 +38,24 @@ training :
     #
         - H_PT
         - H_IPCHI2_OWNPV
-    hyper    :
-      loss              : log_loss
-      n_estimators      : 100
-      max_depth         : 3
-      learning_rate     : 0.1
-      min_samples_split : 2
+    central: *features
+    jpsi   : *features
+    psi2S  : *features
+    high   : *features
+hyper :
+    loss              : log_loss
+    n_estimators      : 100
+    max_depth         : 3
+    learning_rate     : 0.1
+    min_samples_split : 2
+training :
+    nfold    : 10
+    rdm_stat : 1
 saving:
-    path : 'output/cut_ctrl_2024/v1/model.pkl'
+    output : 'output/cut_ctrl_2024/VERSION'
 plotting:
     roc :
-      min : [0.5, 0.5]
+      low : [0.5, 0.5]
     val_dir : 'output/cut_ctrl_2024/v1/plots'
     features:
         saving:
@@ -58,85 +63,85 @@ plotting:
         plots:
             B_PT :
               normalized : true
-              binning : [0, 30000, 100]
+              binning : {low: 0, high: 30000, n_bins: 100}
               yscale  : 'log'
               labels  : ['$p_T(B^+)$', '']
             B_IPCHI2_OWNPV :
               normalized : true
-              binning : [0, 20, 100]
+              binning : {low: 0, high: 20, n_bins: 100}
               yscale  : 'log'
               labels  : ['$IP_{\chi^2}(B^+)$', '']
             B_FDCHI2_OWNPV :
               normalized : true
-              binning : [0, 10000, 100]
+              binning : {low: 0, high: 10000, n_bins: 100}
               yscale  : 'log'
               labels  : ['$FD_{\chi^2}(B^+)$', '']
             B_ENDVERTEX_CHI2DOF:
               normalized : true
-              binning : [0, 10, 100]
+              binning : {low: 0, high: 10, n_bins: 100}
               yscale  : 'log'
               labels  : ['$\chi^2/dof(B^+)$', '']
             B_DIRA_OWNPV:
               normalized : true
-              binning : [0.9995, 1, 100]
+              binning : {low: 0.9995, high: 1, n_bins: 100}
               yscale  : 'log'
               labels  : ['DIRA$(B^+)$', '']
 
             Jpsi_PT :
               normalized : true
-              binning : [0, 30000, 100]
+              binning : {low: 0, high: 30000, n_bins: 100}
               yscale  : 'log'
               labels  : ['$p_T(J/\psi)$', '']
             Jpsi_IPCHI2_OWNPV:
               normalized : true
-              binning : [0, 500, 100]
+              binning : {low: 0, high: 500, n_bins: 100}
               yscale  : 'log'
               labels  : ['$IP_{\chi^2}(J/\psi)$', '']
             Jpsi_CHI2DOF:
               normalized : true
-              binning : [0, 10, 100]
+              binning : {low: 0, high: 10, n_bins: 100}
               yscale  : 'log'
               labels  : ['$\chi^2/dof(J/\psi)$', '']
             Jpsi_DIRA_OWNPV:
               normalized : true
-              binning : [0.99,  1, 100]
+              binning : {low: 0.99, high:  1, n_bins: 100}
               yscale  : 'log'
               labels  : ['DIRA$(J/\psi)$', '']
       #
             min_ll_pt:
               normalized : true
-              binning : [0, 10000, 100]
+              binning : {low: 0, high: 10000, n_bins: 100}
               yscale  : 'log'
               labels  : ['$\min(p_T(e^+), p_T(e^-))$', '']
             max_ll_pt:
               normalized : true
-              binning : [0, 20000, 100]
+              binning : {low: 0, high: 20000, n_bins: 100}
               yscale  : 'log'
               labels  : ['$\max(p_T(e^+), p_T(e^-))$', '']
             min_ll_ipc:
               normalized : true
-              binning : [0,  500, 100]
+              binning : {low: 0, high:  500, n_bins: 100}
               yscale  : 'log'
               labels  : ['$\min(IP_{\chi^2}(e^+), IP_{\chi^2}(e^-))$', '']
             max_ll_ipc:
               normalized : true
-              binning : [0, 3000, 100]
+              binning : {low: 0, high: 3000, n_bins: 100}
               yscale  : 'log'
               labels  : ['$\max(IP_{\chi^2}(e^+), IP_{\chi^2}(e^-))$', '']
       #
             H_PT :
               normalized : true
-              binning : [0, 15000, 100]
+              binning : {low: 0, high: 15000, n_bins: 100}
               yscale  : 'log'
               labels  : ['$p_T(K^+)$', '']
             H_IPCHI2_OWNPV:
               normalized : true
-              binning : [0, 2000, 100]
+              binning : {low: 0, high: 2000, n_bins: 100}
               yscale  : 'log'
               labels  : ['$IP_{\chi^2}(K^+)$', '']
       #
             mass:
               normalized : true
-              binning : [4800, 6000, 100]
+              binning : {low: 4800, high: 6000, n_bins: 100}
               yscale  : 'linear'
               labels  : ['$M_{DTF}(B^+)$', '']
