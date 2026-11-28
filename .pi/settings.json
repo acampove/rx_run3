@@ -1,3 +1,13 @@
 {
-  "skills": ["../.codecompanion/skills"]
+  "skills"   : ["../.codecompanion/skills"],
+  "subagents": {
+    "agentOverrides": {
+      "reviewer": {
+        "model": "gemini/gemini-4-hydrogen"
+      },
+      "developer": {
+        "model": "aigw/glm-5.3-flash-int4"
+      }
+    }
+  }
 }
