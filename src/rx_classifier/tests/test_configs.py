@@ -34,17 +34,18 @@ def test_classification_conf(loc : str):
 
     assert len(cfg.features) > 0
 # ------------------------------
-# TODO: Parametrize over all the _CLASSIFICATION files
 @pytest.mark.parametrize('q2bin', _Q2BINS)
-def test_to_train_mva_conf(q2bin : str):
+@pytest.mark.parametrize('loc', _CLASSIFICATION)
+def test_to_train_mva_conf(loc : str, q2bin : str):
     '''
     Checks that the TrainMVAConf can be composed for each q2bin
 
     Parameters
     ------------
+    loc  : Location of the config file, WRT the rx_classifier_data package
     q2bin: q2 bin used to select the features and hyperparameters
     '''
-    cfg     = ClassifierConf.from_package(package = 'rx_classifier_data', loc = _CLASSIFICATION[0])
+    cfg     = ClassifierConf.from_package(package = 'rx_classifier_data', loc = loc)
     cfg_mva = cfg.to_train_mva_conf(q2bin = q2bin)
 
     assert len(cfg_mva.training.features) > 0

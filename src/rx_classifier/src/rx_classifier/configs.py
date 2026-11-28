@@ -3,14 +3,17 @@ Module holding pydantic models defining the configuration
 used by the scripts in rx_classifier
 '''
 
-from pathlib import Path
+from pathlib         import Path
+from typing          import Annotated
 
 from pydantic        import BaseModel
+from pydantic        import Field
 from dmu             import LogStore
 from dmu.generic     import Serializable
 from dmu.ml.configs  import CorrelationConf
 from dmu.ml.configs  import CVDiagnosticsConf
 from dmu.ml.configs  import DatasetConf
+from dmu.ml.configs  import HyperParameter
 from dmu.ml.configs  import HyperValue
 from dmu.ml.configs  import PlottingConf
 from dmu.ml.configs  import RocConf
@@ -21,13 +24,12 @@ from dmu.ml.configs  import TrainMVAConf
 from dmu.plotting    import Config1D
 
 log = LogStore.add_logger('rx_classifier:configs')
-# TODO: should file_path be a string? Why not a Path?
 # --------------------------------------
 class ClassifierPaths(Serializable, BaseModel, frozen=True, strict=True, extra='forbid'):
     '''
     Class holding the location of the ROOT files of one sample
     '''
-    file_path : str
+    file_path : Path
     '''Path to the ROOT files of the sample, can contain wildcards'''
 
     tree_name : str
@@ -82,8 +84,7 @@ class ClassifierTraining(Serializable, BaseModel, frozen=True, strict=True, extr
     '''
     Class holding rx specific configuration of the training
     '''
-    # TODO: Use Annotated field to enforce this as been >= 1
-    nfold    : int
+    nfold    : Annotated[int, Field(ge = 1)]
     '''Number of folds used in the cross validation'''
 
     rdm_stat : int
@@ -161,6 +162,8 @@ class ClassifierConf(Serializable, BaseModel, frozen=True, strict=True, extra='f
                 raise ValueError(f'No hyperparameters found for: {q2bin}')
 
             hyper.update(self.training.hyper[q2bin])
+
+        hyper = {HyperParameter(key) : val for key, val in hyper.items()}
 
         samples = None if self.dataset.samples is None else {
                 kind : SampleConf(definitions = sample.definitions) for kind, sample in self.dataset.samples.items()
