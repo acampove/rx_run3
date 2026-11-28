@@ -8,6 +8,7 @@ from typing          import Annotated
 
 from pydantic        import BaseModel
 from pydantic        import Field
+from dmu             import LogLevels
 from dmu             import LogStore
 from dmu.generic     import Serializable
 from dmu.ml.configs  import CorrelationConf
@@ -23,6 +24,7 @@ from dmu.ml.configs  import TrainingConf
 from dmu.ml.configs  import TrainMVAConf
 from dmu.plotting    import Config1D
 from rx_common       import Component
+from rx_common       import Project
 from rx_common       import Qsq
 from rx_common       import Trigger
 
@@ -194,6 +196,42 @@ class ClassifierConf(Serializable, BaseModel, frozen=True, strict=True, extra='f
                 saving      = SavingConf(output = Path(self.saving.output)),
                 plotting    = plotting,
                 diagnostics = self.diagnostics)
+# --------------------------------------
+class TrainToolConf(Serializable, BaseModel, frozen=True, strict=True, extra='forbid'):
+    '''
+    Class holding the configuration used to run the classifier training
+    '''
+    version      : str
+    '''Version of the config files'''
+
+    cfg_name     : str
+    '''Name of the config file'''
+
+    project      : Project
+    '''Project, e.g. rk'''
+
+    q2bin        : Qsq
+    '''q2 bin used for the training'''
+
+    # REVIEW: This has to be non-negative, use a field to enforce it
+    opt_ntrial   : int = 0
+    '''Number of tries for the hyperparameter optimization'''
+
+    # REVIEW: This has to be at least one, use a field to enforce it
+    workers      : int = 1
+    '''Number of processes, if using parallel processing'''
+
+    max_entries  : int = -1
+    '''Limit for the number of entries in the datasets, -1 for no limit'''
+
+    log_level    : LogLevels = LogLevels.info
+    '''Logging level'''
+
+    plot_only    : bool = False
+    '''If True, only plot the feature distributions, without training'''
+
+    load_trained : bool = False
+    '''If True, load trained models instead of training new ones'''
 # --------------------------------------
 class DiagnosticsToolConf(Serializable, BaseModel, frozen=True, strict=True, extra='forbid'):
     '''
