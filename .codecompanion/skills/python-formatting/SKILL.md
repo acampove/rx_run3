@@ -116,6 +116,60 @@ with ExitStack() as stack:
 
 The following instructions are meant to improve readability of generated code.
 
+- Use four spaces for indentation, e.g. do:
+
+```python
+gut.dump_json(
+    data      = cuts,
+    exists_ok = True,
+    path      = f'{out_dir}/selection_{kind}_{sample}.yaml')
+```
+
+instead of:
+
+```python
+gut.dump_json(
+        data      = cuts,
+        exists_ok = True,
+        path      = f'{out_dir}/selection_{kind}_{sample}.yaml')
+```
+
+- For docstrings indent with for spaces too, do:
+
+```python
+def _save_selection(
+    cuts   : dict[str, str],
+    sample : Component,
+    kind   : str,
+    cfg    : ClassifierConf) -> None:
+    '''
+    Saves the selection used to create one training sample
+
+    cuts  : Selection used to create training sample
+    sample: Sample name, e.g. Bu_Kee_eq_btosllball05_DPC
+    kind  : E.g. bkg, sig
+    cfg   : Configuration of the training
+    '''
+```
+
+instead of:
+
+```python
+def _save_selection(
+        cuts   : dict[str, str],
+        sample : Component,
+        kind   : str,
+        cfg    : ClassifierConf) -> None:
+    '''
+    Saves the selection used to create one training sample
+
+    cuts  : Selection used to create training sample
+    sample: Sample name, e.g. Bu_Kee_eq_btosllball05_DPC
+    kind  : E.g. bkg, sig
+    cfg   : Configuration of the training
+    '''
+```
+
 - Try to align When using ternary expressions like:
 
 ```python
