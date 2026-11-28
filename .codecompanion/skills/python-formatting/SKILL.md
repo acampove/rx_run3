@@ -3,6 +3,49 @@ name       : python-formatting
 description: Python formatting and coding conventions for this project.
 ---
 
+# Placement
+
+- Place things that belong together, together, e.g. do not do:
+
+```python
+output = _with_version(
+    path    = str(self.output),
+    version = version,
+    q2bin   = q2bin,
+    ana_dir = ana_dir)
+
+overlay = correlations.target.overlay
+if overlay is not None:
+    overlay      = overlay.with_version(version = version, q2bin = q2bin, ana_dir = ana_dir)
+    target       = correlations.target.model_copy(update = {'overlay' : overlay})
+    correlations = correlations.model_copy(update = {'target' : target})
+
+return self.model_copy(update = {
+    'output'       : output,
+    'correlations' : correlations})
+```
+
+instead do:
+
+```python
+overlay = correlations.target.overlay
+if overlay is not None:
+    overlay      = overlay.with_version(version = version, q2bin = q2bin, ana_dir = ana_dir)
+    target       = correlations.target.model_copy(update = {'overlay' : overlay})
+    correlations = correlations.model_copy(update = {'target' : target})
+
+output = _with_version(
+    path    = str(self.output),
+    version = version,
+    q2bin   = q2bin,
+    ana_dir = ana_dir)
+
+return self.model_copy(update = {
+    'output'       : output,
+    'correlations' : correlations})
+```
+
+here output is needed before the last `model_copy` and should be created just before the place where it is needed.
 # Split code
 
 - Do not pack too many actions in a single line, do not do:
