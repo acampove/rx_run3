@@ -3,11 +3,10 @@ Module with TrainMva class
 '''
 
 import os
-import copy
 import math
 
 from contextlib import contextmanager
-from typing     import Final, Union
+from typing     import Final
 from functools  import partial
 
 import tqdm
@@ -31,15 +30,22 @@ import dmu.rdataframe.utilities as rut
 
 from dmu.ml.cv_diagnostics   import CVDiagnostics
 from dmu.ml.cv_classifier    import CVClassifier as cls
+from dmu.plotting            import SavingConf as PlotSavingConf
 from dmu.plotting.plotter_1d import Plotter1D    as Plotter
 from dmu.plotting.matrix     import MatrixPlotter
 from dmu.logging.log_store   import LogStore, LogLevels
+
+from .configs                import CorrelationConf
+from .configs                import HyperValue
+from .configs                import TrainMVAConf
 
 NPA = numpy.ndarray
 log = LogStore.add_logger('dmu:ml:train_mva')
 
 _OPTUNA_STARTUP_TRIALS : Final[int] = 10
 _OPTUNA_WARMUP_STEPS   : Final[int] = 5
+_DEFAULT_SIG_EFF       : Final[list[float]] = [0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.95]
+'''Signal efficiencies used to annotate ROC curves when not given in the configuration'''
 # ---------------------------------------------
 class NoFeatureInfo(Exception):
     '''
@@ -60,15 +66,18 @@ class TrainMva:
         self,
         bkg : RDF.RNode,
         sig : RDF.RNode,
-        cfg : dict):
+        cfg : TrainMVAConf):
         '''
         bkg (ROOT dataframe): Holds real data
         sig (ROOT dataframe): Holds simulation
-        cfg (dict)          : Dictionary storing configuration for training
+        cfg (TrainMVAConf)  : Configuration for the training
         '''
         self._cfg       = cfg
         self._auc       = math.nan # This is where the Area Under the ROC curve for the full sample will be saved
-        self._l_ft_name = self._cfg['training']['features']
+        # TODO: Do not unpack the features here
+        # you can keep them in self._cfg and only
+        # pick them from there
+        self._l_ft_name = cfg.training.features
         self._pbar : tqdm.tqdm | None = None # Will be set if optimizing hyperparameters
 
         self._rdf_sig_org = sig
@@ -92,11 +101,11 @@ class TrainMva:
         optuna.logging.set_verbosity(optuna.logging.WARNING)
     # ---------------------------------------------
     def _get_extra_columns(self, rdf : RDF.RNode, df : pnd.DataFrame) -> list[str]:
-        d_plot = self._cfg['plotting']['features']['plots']
-        l_expr = list(d_plot)
+        plots  = self._cfg.plotting.features.plots
+        l_expr = list(plots)
         l_rdf  = [ name for name in rdf.GetColumnNames() ]
 
-        l_extr = []
+        l_extr : list[str] = []
         for expr in l_expr:
             if expr not in l_rdf:
                 continue
@@ -180,14 +189,16 @@ class TrainMva:
         return arr_val
     # ---------------------------------------------
     def _pre_process_nans(self, df : pnd.DataFrame) -> pnd.DataFrame:
-        if 'dataset' not in self._cfg:
+        dataset = self._cfg.dataset
+        if dataset is None:
+            log.debug('dataset section not found, not pre-processing NaNs')
             return df
 
-        if 'nan' not in self._cfg['dataset']:
+        d_name_val = dataset.nan
+        if d_name_val is None:
             log.debug('dataset/nan section not found, not pre-processing NaNs')
             return df
 
-        d_name_val = self._cfg['dataset']['nan']
         log.info(70 * '-')
         log.info('Doing NaN replacements')
         log.info(70 * '-')
@@ -208,9 +219,9 @@ class TrainMva:
         This will apply sample specific column definitions
         to the dataframe
         '''
-        try:
-            d_def = self._cfg['dataset']['samples'][kind]['definitions']
-        except KeyError:
+        samples = None if self._cfg.dataset is None                        else self._cfg.dataset.samples
+        d_def   = None if samples           is None or kind not in samples else samples[kind].definitions
+        if d_def is None:
             log.debug(f'Not found sample definitions for {kind}')
             return rdf
 
@@ -227,12 +238,12 @@ class TrainMva:
     def _preprocess_rdf(self, rdf : RDF.RNode, kind : str) -> RDF.RNode:
         rdf = self._add_sample_columns(rdf, kind)
 
-        if 'define' not in self._cfg['dataset']:
+        d_def = None if self._cfg.dataset is None else self._cfg.dataset.define
+        if d_def is None:
             log.debug('No definitions found')
             return rdf
 
         log.debug(f'Definitions found for {kind}')
-        d_def = self._cfg['dataset']['define']
         for name, expr in d_def.items():
             log.debug(f'{name:<20}{expr}')
             try:
@@ -263,7 +274,7 @@ class TrainMva:
         log.debug(f'Training feature shape: {df_ft.shape}')
         log.debug(f'Training label size: {len(l_lab)}')
 
-        model.fit(df_ft, l_lab)
+        model.fit_model(df_ft, l_lab)
 
         return model
     # ---------------------------------------------
@@ -275,8 +286,8 @@ class TrainMva:
             log.warning('Not retraining, but loading trained models')
             return self._load_trained_models()
 
-        nfold = self._cfg['training']['nfold']
-        rdmst = self._cfg['training']['rdm_stat']
+        nfold = self._cfg.training.nfold
+        rdmst = self._cfg.training.rdm_stat
 
         kfold = StratifiedKFold(n_splits=nfold, shuffle=True, random_state=rdmst)
 
@@ -347,7 +358,7 @@ class TrainMva:
             xval  : NPA,
             yval  : NPA) -> None:
         fold_str = 'all' if ifold == -1 else f'{ifold:03}'# -1 represents all the testing datasets combined
-        val_dir  = self._cfg['saving']['output']
+        val_dir  = self._cfg.saving.output
 
         name     = kind.lower()
         val_dir  = f'{val_dir}/fold_{fold_str}'
@@ -362,15 +373,17 @@ class TrainMva:
         min_y    = 0
         fold_str = 'all' if ifold == -1 else f'{ifold:03}'
 
-        if 'min' in self._cfg['plotting']['roc']:
-            [min_x, min_y] = self._cfg['plotting']['roc']['min']
+        roc = self._cfg.plotting.roc
+
+        if roc is not None and roc.low is not None:
+            [min_x, min_y] = roc.low
 
         max_x = 1
         max_y = 1
-        if 'max' in self._cfg['plotting']['roc']:
-            [max_x, max_y] = self._cfg['plotting']['roc']['max']
+        if roc is not None and roc.high is not None:
+            [max_x, max_y] = roc.high
 
-        val_dir  = self._cfg['saving']['output']
+        val_dir  = self._cfg.saving.output
 
         if ifold == 'all':
             plt_dir  = f'{val_dir}/fold_all'
@@ -390,9 +403,9 @@ class TrainMva:
         plt.close()
     # ---------------------------------------------
     def _load_trained_models(self) -> list[cls]:
-        out_dir    = self._cfg['saving']['output']
+        out_dir    = self._cfg.saving.output
         model_path = f'{out_dir}/model.pkl'
-        nfold      = self._cfg['training']['nfold']
+        nfold      = self._cfg.training.nfold
         failed     = False
 
         l_model    = []
@@ -418,23 +431,19 @@ class TrainMva:
         return l_model
     # ---------------------------------------------
     def _labels_from_varnames(self, l_var_name : list[str]) -> list[str]:
-        try:
-            d_plot = self._cfg['plotting']['features']['plots']
-        except KeyError as exc:
-            raise KeyError('Cannot find plotting/features/plots section in config, using dataframe names') from exc
+        plots = self._cfg.plotting.features.plots
 
         l_label = []
         for var_name in l_var_name:
-            if var_name not in d_plot:
+            plot = plots.get(var_name)
+            if plot is None:
                 raise NoFeatureInfo(f'No plot found for feature {var_name}, cannot extract label')
 
-            d_setting = d_plot[var_name]
-            if 'labels' not in d_setting:
-                raise NoFeatureInfo(f'No no labels present for plot of feature {var_name}, cannot extract label')
+            labels = plot.labels
+            if labels is None:
+                raise NoFeatureInfo(f'No labels present for plot of feature {var_name}, cannot extract label')
 
-            [xlab, _ ]= d_setting['labels']
-
-            l_label.append(xlab)
+            l_label.append(labels[0])
 
         return l_label
     # ---------------------------------------------
@@ -445,7 +454,7 @@ class TrainMva:
         d_data['Variable'  ] = self._labels_from_varnames(l_var_name)
         d_data['Importance'] = 100 * model.feature_importances_
 
-        val_dir  = self._cfg['saving']['output']
+        val_dir  = self._cfg.saving.output
         val_dir  = f'{val_dir}/fold_{ifold:03}'
         os.makedirs(val_dir, exist_ok=True)
 
@@ -469,7 +478,7 @@ class TrainMva:
         log.debug(f'Getting {nentries} signal probabilities')
 
         df_ft    = self._df_ft.iloc[arr_index]
-        arr_prob = model.predict_proba(df_ft, on_training_ok=on_training_ok)
+        arr_prob = model.predict_probability(df_ft, on_training_ok=on_training_ok)
         arr_lab  = self._l_lab[arr_index]
 
         l_all    = [ sig_prob for [_, sig_prob] in arr_prob ]
@@ -498,7 +507,7 @@ class TrainMva:
         '''
         Saves a model, associated to a specific fold
         '''
-        out_dir    = self._cfg['saving']['output']
+        out_dir    = self._cfg.saving.output
         model_path = f'{out_dir}/model.pkl'
 
         if os.path.isfile(model_path):
@@ -513,29 +522,27 @@ class TrainMva:
         log.info(f'Saving model to: {model_path}')
         joblib.dump(model, model_path)
     # ---------------------------------------------
-    def _get_correlation_cfg(self, df : pnd.DataFrame, ifold : int) -> dict:
+    def _get_correlation_cfg(self, df : pnd.DataFrame, ifold : int) -> CorrelationConf:
         l_var_name = df.columns.tolist()
         l_label    = self._labels_from_varnames(l_var_name)
-        cfg = {
-                'labels'     : l_label,
-                'title'      : f'Fold {ifold}',
-                'label_angle': 45,
-                'upper'      : True,
-                'zrange'     : [-1, +1],
-                'size'       : [7, 7],
-                'format'     : '{:.3f}',
-                'fontsize'   : 12,
-                }
+        cfg = CorrelationConf(
+                labels      = l_label,
+                title       = f'Fold {ifold}',
+                label_angle = 45,
+                upper       = True,
+                zrange      = (-1.0, +1.0),
+                size        = (7, 7),
+                format      = '{:.3f}',
+                fontsize    = 12)
 
-        if 'correlation' not in self._cfg['plotting']:
+        custom = self._cfg.plotting.correlation
+        if custom is None:
             log.info('Using default correlation plotting configuration')
             return cfg
 
         log.debug('Updating correlation plotting configuration')
-        custom = self._cfg['plotting']['correlation']
-        cfg.update(custom)
 
-        return cfg
+        return cfg.model_copy(update = custom.model_dump(exclude_none = True))
     # ---------------------------------------------
     def _plot_correlations(self, arr_index : NPA, ifold : int) -> None:
         log.debug('Plotting correlations')
@@ -564,11 +571,11 @@ class TrainMva:
         cov = df_ft.corr()
         mat = cov.to_numpy()
 
-        val_dir  = self._cfg['saving']['output']
+        val_dir  = self._cfg.saving.output
         val_dir  = f'{val_dir}/fold_{ifold:03}'
         os.makedirs(val_dir, exist_ok=True)
 
-        obj = MatrixPlotter(mat=mat, cfg=cfg)
+        obj = MatrixPlotter(mat=mat, cfg=cfg.model_dump(exclude_none = True))
         obj.plot()
         plt.savefig(f'{val_dir}/correlation_{name}.png')
         plt.close()
@@ -592,7 +599,7 @@ class TrainMva:
         fold_str = 'all' if ifold == -1 else f'{ifold:03}'
         log.debug(f'Plotting scores for {ifold} fold')
 
-        val_dir  = self._cfg['saving']['output']
+        val_dir  = self._cfg.saving.output
         val_dir  = f'{val_dir}/fold_{fold_str}'
         os.makedirs(val_dir, exist_ok=True)
 
@@ -617,20 +624,19 @@ class TrainMva:
             arr_sprb: NPA,
             arr_labl: NPA) -> None:
 
-        roc_cfg = self._cfg['plotting']['roc']
-        if 'annotate' not in roc_cfg:
+        roc = self._cfg.plotting.roc
+        if roc is None or roc.annotate is None:
             log.debug('Annotation section in the ROC curve config not found, skipping annotation')
             return
 
         l_sprb   = [ sprb for sprb, labl in zip(arr_sprb, arr_labl, strict = True) if labl == 1 ]
         arr_sprb = numpy.array(l_sprb)
 
-        plt_cfg = roc_cfg['annotate']
-        if 'sig_eff' not in plt_cfg:
-            l_seff_target = [0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.95]
+        ann = roc.annotate
+        if ann.sig_eff is None:
+            l_seff_target = _DEFAULT_SIG_EFF
         else:
-            l_seff_target = plt_cfg['sig_eff']
-            del plt_cfg['sig_eff']
+            l_seff_target = ann.sig_eff
 
         arr_seff_target = numpy.array(l_seff_target)
         arr_quantile    = 1 - arr_seff_target
@@ -654,17 +660,24 @@ class TrainMva:
             l_seff.append(seff)
             l_brej.append(brej)
 
-        plu.annotate(l_x=l_seff, l_y=l_brej, l_v=l_score, **plt_cfg)
+        plu.annotate(
+                l_x   = l_seff,
+                l_y   = l_brej,
+                l_v   = l_score,
+                form  = ann.form,
+                color = ann.color,
+                xoff  = ann.xoff,
+                yoff  = ann.yoff,
+                size  = ann.size)
     # ---------------------------------------------
-    def _plot_features(self):
+    def _plot_features(self) -> None:
         '''
         Will plot the features, based on the settings in the config
         '''
-        out_dir         = self._cfg['saving']['output']
-        d_cfg           = self._cfg['plotting']['features']
-        d_cfg['saving'] = {'plt_dir' : f'{out_dir}/features'}
+        saving  = PlotSavingConf(plt_dir = self._cfg.saving.output / 'features')
+        cfg_plt = self._cfg.plotting.features.model_copy(update = {'saving' : saving})
 
-        ptr   = Plotter(d_rdf = {'Signal' : self._rdf_sig, 'Background' : self._rdf_bkg}, cfg=d_cfg)
+        ptr = Plotter(d_rdf = {'Signal' : self._rdf_sig, 'Background' : self._rdf_bkg}, cfg=cfg_plt)
         ptr.run()
     # ---------------------------------------------
     def _save_settings_to_tex(self) -> None:
@@ -672,60 +685,59 @@ class TrainMva:
         self._save_hyperparameters_to_tex()
     # ---------------------------------------------
     def _save_nan_conversion(self) -> None:
-        if 'dataset' not in self._cfg:
+        dataset = self._cfg.dataset
+        if dataset is None:
             return
 
-        if 'nan' not in self._cfg['dataset']:
+        d_nan = dataset.nan
+        if d_nan is None:
             log.debug('NaN section not found, not saving it')
             return
 
-        d_nan = self._cfg['dataset']['nan']
         l_var = list(d_nan)
         l_lab = self._labels_from_varnames(l_var)
         l_val = list(d_nan.values())
 
         d_tex = {'Variable' : l_lab, 'Replacement' : l_val}
         df    = pnd.DataFrame(d_tex)
-        val_dir  = self._cfg['saving']['output']
+        val_dir  = self._cfg.saving.output
         os.makedirs(val_dir, exist_ok=True)
         put.df_to_tex(df, f'{val_dir}/nan_replacement.tex')
     # ---------------------------------------------
     def _save_hyperparameters_to_tex(self) -> None:
-        if 'hyper' not in self._cfg['training']:
-            raise ValueError('Cannot find hyper parameters in configuration')
-
-        def format_value(val : Union[int,float]) -> str:
+        def format_value(val : HyperValue) -> str:
             if isinstance(val, float):
                 return f'\\verb|{val:.3f}|'
 
             return f'\\verb|{val}|'
 
-        d_hyper = self._cfg['training']['hyper']
+        d_hyper = self._cfg.training.hyper
         d_form  = { f'\\verb|{key}|' : format_value(val) for key, val in d_hyper.items() }
         d_latex = { 'Hyperparameter' : list(d_form.keys()), 'Value' : list(d_form.values())}
 
         df = pnd.DataFrame(d_latex)
-        val_dir  = self._cfg['saving']['output']
+        val_dir  = self._cfg.saving.output
         os.makedirs(val_dir, exist_ok=True)
         put.df_to_tex(df, f'{val_dir}/hyperparameters.tex')
     # ---------------------------------------------
     def _run_diagnostics(self, models : list[cls], rdf : RDF.RNode, name : str) -> None:
         log.info(f'Running diagnostics for sample {name}')
-        if 'diagnostics' not in self._cfg:
+        cfg_diag = self._cfg.diagnostics
+        if cfg_diag is None:
             log.warning('Diagnostics section not found, not running diagnostics')
             return
 
-        cfg_diag = self._cfg['diagnostics']
-        out_dir  = cfg_diag['output']
-        plt_dir  = None
+        cfg_diag = cfg_diag.model_copy(update = {'output' : cfg_diag.output / name})
 
-        if 'overlay' in cfg_diag['correlations']['target']:
-            plt_dir  = cfg_diag['correlations']['target']['overlay']['saving']['plt_dir']
-
-        cfg_diag = copy.deepcopy(cfg_diag)
-        cfg_diag['output'] = f'{out_dir}/{name}'
-        if plt_dir is not None:
-            cfg_diag['correlations']['target']['overlay']['saving']['plt_dir'] = f'{plt_dir}/{name}'
+        correlations = cfg_diag.correlations
+        if correlations is not None:
+            overlay = correlations.target.overlay
+            if overlay is not None:
+                saving   = overlay.saving.model_copy(update = {'plt_dir' : overlay.saving.plt_dir / name})
+                overlay  = overlay.model_copy(update = {'saving' : saving})
+                target   = correlations.target.model_copy(update = {'overlay' : overlay})
+                corr     = correlations.model_copy(update = {'target' : target})
+                cfg_diag = cfg_diag.model_copy(update = {'correlations' : corr})
 
         cvd = CVDiagnostics(models=models, rdf=rdf, cfg=cfg_diag)
         cvd.run()
@@ -794,10 +806,11 @@ class TrainMva:
 
         log.info('Overriding hyperparameters with optimized values')
 
-        self._cfg['training']['hyper'] = study.best_params
+        training  = self._cfg.training.model_copy(update = {'hyper' : study.best_params})
+        self._cfg = self._cfg.model_copy(update = {'training' : training})
     # ---------------------------------------------
     def _plot_hyper_opt(self, study) -> None:
-        out_dir = self._cfg['saving']['output']
+        out_dir = self._cfg.saving.output
         opt_dir = f'{out_dir}/optimization'
         os.makedirs(opt_dir, exist_ok=True)
 
@@ -837,14 +850,14 @@ class TrainMva:
     # ---------------------------------------------
     # ---------------------------------------------
     def _auc_from_json(self, ifold : int, kind : str) -> float:
-        val_dir = self._cfg['saving']['output']
+        val_dir = self._cfg.saving.output
         path    = f'{val_dir}/fold_{ifold:03}/roc_{kind}.json'
         df      = pnd.read_json(path)
 
         return auc(df['x'], df['y'])
     # ---------------------------------------------
     def _check_overtraining(self) -> None:
-        nfold      = self._cfg['training']['nfold']
+        nfold      = self._cfg.training.nfold
 
         df         = pnd.DataFrame(columns=['fold'])
         df['fold' ]= numpy.linspace(0, nfold - 1, nfold, dtype=int)
@@ -860,7 +873,7 @@ class TrainMva:
 
         plt.grid()
 
-        val_dir = self._cfg['saving']['output']
+        val_dir = self._cfg.saving.output
         path    = f'{val_dir}/fold_all/auc_vs_fold.png'
         plt.savefig(path)
         plt.close()

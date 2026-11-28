@@ -32,7 +32,7 @@ class CVPredict:
         self._rdf       = rdf
         self._nrows     : int
         self._l_column  : list[str]
-        self._d_nan_rep : dict[str,str]
+        self._d_nan_rep : dict[str, float]
 
         # Value of score used when no score has been assigned
         self._dummy_score = -1.0
@@ -103,18 +103,22 @@ class CVPredict:
         dictionary with definitions, generic, signal specific, both or none
         (i.e. empty dictionary) depending on how model was trained
         '''
-        cfg   = self._l_model[0].cfg
-        d_def = {}
-        if 'define' in cfg['dataset']:
-            d_def_gen = cfg['dataset']['define'] # get generic definitions
-            d_def.update(d_def_gen)
+        cfg     = self._l_model[0].cfg
+        d_def   : dict[str,str] = {}
+        dataset = cfg.dataset
+        if dataset is None:
+            log.debug('No dataset section found in configuration')
+            return d_def
+
+        if dataset.define is not None:
+            d_def.update(dataset.define)
 
         sig_name = 'sig'
-        try:
-            # Get sample specific definitions. This will be taken from the signal section
-            # because predicted scores should come from features defined as for the signal.
-            d_def_sam = cfg['dataset']['samples'][sig_name]['definitions']
-        except KeyError:
+        samples  = dataset.samples
+        # Get sample specific definitions. This will be taken from the signal section
+        # because predicted scores should come from features defined as for the signal.
+        d_def_sam = None if samples is None or sig_name not in samples else samples[sig_name].definitions
+        if d_def_sam is None:
             log.debug(f'No sample specific definitions were found in: {sig_name}')
             return d_def
 
@@ -148,14 +152,15 @@ class CVPredict:
 
         return rdf
     # --------------------------------------------
-    def _get_nan_replacements(self) -> dict[str,str]:
-        cfg = self._l_model[0].cfg
+    def _get_nan_replacements(self) -> dict[str, float]:
+        cfg     = self._l_model[0].cfg
+        dataset = cfg.dataset
 
-        if 'nan' not in cfg['dataset']:
-            log.debug('No define section found in config, will not define extra columns')
+        if dataset is None or dataset.nan is None:
+            log.debug('No NaN replacement section found in config, will not replace NaNs')
             return {}
 
-        return cfg['dataset']['nan']
+        return dataset.nan
     # --------------------------------------------
     def _replace_nans(self, df_ft : pnd.DataFrame) -> pnd.DataFrame:
         '''
@@ -311,7 +316,7 @@ class CVPredict:
 
         df_ft_group= df_ft.loc[df_ft.index.isin(s_dif_hash)]
 
-        l_prob = model.predict_proba(df_ft_group)
+        l_prob = model.predict_probability(df_ft_group)
         l_hash = list(df_ft_group.index)
         nfeat  = len(df_ft_group)
         nprob  = len(l_prob)
@@ -338,7 +343,7 @@ class CVPredict:
 
         if self._non_overlapping_hashes(model, df_ft):
             log.debug('No intersecting hashes found between model and data')
-            arr_prb = model.predict_proba(df_ft)
+            arr_prb = model.predict_probability(df_ft)
         else:
             log.info('Intersecting hashes found between model and data')
             arr_prb = self._predict_with_overlap(df_ft)

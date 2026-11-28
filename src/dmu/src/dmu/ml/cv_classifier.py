@@ -3,11 +3,15 @@ Module holding cv_classifier class
 '''
 import os
 import yaml
-import dmu.ml.utilities    as ut
+import numpy
+import pandas           as pnd
+import dmu.ml.utilities as ut
 
-from typing            import Union
+from typing            import Self
 from sklearn.ensemble  import GradientBoostingClassifier
 from dmu               import LogStore
+
+from .configs          import TrainMVAConf
 
 log = LogStore.add_logger('dmu:ml:CVClassifier')
 # ---------------------------------------
@@ -21,19 +25,15 @@ class CVClassifier(GradientBoostingClassifier):
     '''
     Derived class meant to implement features needed for cross-validation
     '''
-    # pylint: disable = too-many-ancestors, abstract-method
     # ----------------------------------
-    def __init__(self, cfg : Union[dict,None] = None):
+    def __init__(self, cfg : TrainMVAConf):
         '''
-        cfg (dict) : Dictionary with configuration, specially the hyperparameters set in the `hyper` field
+        cfg (TrainMVAConf) : Configuration, from which the hyperparameters in the `hyper` field are used
         '''
-        if cfg is None:
-            raise ValueError('No configuration was passed')
-
         self._cfg = cfg
 
-        d_hyp = self._cfg['training']['hyper']
-        super().__init__(**d_hyp)
+        d_hyp = self._cfg.training.hyper
+        super().__init__(**d_hyp)  # type: ignore
 
         self._s_hash    = set()
         self._data      = {}
@@ -54,13 +54,14 @@ class CVClassifier(GradientBoostingClassifier):
         return self._s_hash
     # ----------------------------------
     @property
-    def cfg(self):
+    def cfg(self) -> TrainMVAConf:
         '''
-        Will return dictionary with configuration
+        Configuration used to train the classifier
         '''
 
         return self._cfg
     # ----------------------------------
+    # TODO: The configuration should use the Serializable mixin and this method should not be needed
     def save_cfg(self, path : str):
         '''
         Will save configuration used to train this classifier to YAML
@@ -71,7 +72,7 @@ class CVClassifier(GradientBoostingClassifier):
         os.makedirs(dir_name, exist_ok=True)
 
         with open(path, 'w', encoding='utf-8') as ofile:
-            yaml.safe_dump(self._cfg, ofile, indent=2)
+            yaml.safe_dump(self._cfg.model_dump(mode='json'), ofile, indent=2)
 
         log.info(f'Saved config to: {path}')
     # ----------------------------------
@@ -86,23 +87,22 @@ class CVClassifier(GradientBoostingClassifier):
 
         return msg
     # ----------------------------------
-    def fit(self, *args, **kwargs):
+    def fit_model(self, df_ft : pnd.DataFrame, y : numpy.ndarray) -> Self:
         '''
         Runs the training of the model
         '''
         log.debug('Fitting')
 
-        df_ft           = args[0]
         self._l_ft_name = list(df_ft.columns)
 
         self._s_hash = ut.get_hashes(df_ft, rvalue = 'set')
         log.debug(f'Saving {len(self._s_hash)} hashes')
 
-        super().fit(*args, **kwargs)
+        super().fit(X = df_ft, y = y)
 
         return self
     # ----------------------------------
-    def _check_hashes(self, df_ft):
+    def _check_hashes(self, df_ft : pnd.DataFrame):
         '''
         Will check that the hashes of the passed features do not intersect with the
         hashes of the features used for the training.
@@ -122,7 +122,7 @@ class CVClassifier(GradientBoostingClassifier):
         if nh3 > 0:
             raise CVSameData(f'Found non empty intersection of size: {nh1} ^ {nh2} = {nh3}')
     # ----------------------------------
-    def predict_proba(self, X, on_training_ok=False):
+    def predict_probability(self, X : pnd.DataFrame, on_training_ok=False):
         '''
         Takes pandas dataframe with features
         Will first check hashes to make sure none of the events/samples
@@ -131,7 +131,7 @@ class CVClassifier(GradientBoostingClassifier):
         on_training_ok (bool): True if the dataset is expected to contain samples used for training, default is False
         '''
         if not on_training_ok:
-            self._check_hashes(X)
+            self._check_hashes(df_ft = X)
 
         if len(X) == 0:
             raise ValueError('Found empty dataset')
