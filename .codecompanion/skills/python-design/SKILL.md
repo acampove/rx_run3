@@ -111,6 +111,30 @@ an example is in the test:
 src/dmu/tests/generic/test_pydantic_mixings.py
 ```
 
+- Enforce constraints through the use of `Annotated` fields instead of explicit validation whenever possible.
+
+  For example, for a probability, do not use:
+
+  ```python
+  class Model(BaseModel):
+      ...
+      probability: float
+      ...
+      # Explicit validation of probability
+  ```
+
+  Instead, use:
+
+  ```python
+  class Model(BaseModel):
+      ...
+      probability: Annotated[
+          float,
+          Field(ge=0.0, le=1.0, allow_inf_nan=False),
+      ]
+      ...
+  ```
+
 # Tests
 - Every module should correspond to a test file. e.g. if the module is `models.py` there will
 be a `tests/test_models.py` where all the classes and functions publicly accessible will be tested.
