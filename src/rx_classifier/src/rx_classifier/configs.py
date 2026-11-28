@@ -22,6 +22,9 @@ from dmu.ml.configs  import SavingConf
 from dmu.ml.configs  import TrainingConf
 from dmu.ml.configs  import TrainMVAConf
 from dmu.plotting    import Config1D
+from rx_common       import Component
+from rx_common       import Qsq
+from rx_common       import Trigger
 
 log = LogStore.add_logger('rx_classifier:configs')
 # --------------------------------------
@@ -39,10 +42,10 @@ class ClassifierSample(Serializable, BaseModel, frozen=True, strict=True, extra=
     '''
     Class holding rx specific configuration of one sample
     '''
-    sample      : str | list[str]
+    sample      : Component | list[Component]
     '''Name of the sample, or list of names, used to get the dataframe'''
 
-    trigger     : str
+    trigger     : Trigger
     '''HLT trigger associated to the sample'''
 
     definitions : dict[str, str] | None = None
@@ -58,7 +61,7 @@ class ClassifierSelection(Serializable, BaseModel, frozen=True, strict=True, ext
     bkg      : dict[str, str]
     '''Cuts applied to the background sample'''
 
-    override : dict[str, dict[str, str]] | None = None
+    override : dict[Qsq, dict[str, str]] | None = None
     '''Additional or overriding cuts, per q2bin'''
 # --------------------------------------
 class ClassifierDataset(Serializable, BaseModel, frozen=True, strict=True, extra='forbid'):
