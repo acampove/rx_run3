@@ -2,16 +2,16 @@
 Module containing unit tests for CVClassifier
 '''
 
-import os
-
 import yaml
 import numpy
 import pytest
 import joblib
 import pandas  as pnd
 
-from ROOT                  import RDataFrame
-from dmu.logging.log_store import LogStore
+from pathlib               import Path
+from ROOT.RDF              import RNode
+from dmu                   import LogStore
+from dmu.ml.configs        import TrainMVAConf
 from dmu.ml.cv_classifier  import CVClassifier as cls
 from dmu.ml.cv_classifier  import CVSameData
 
@@ -19,14 +19,7 @@ import dmu.testing.utilities as ut
 
 log = LogStore.add_logger('dmu.test.ml.test_cv_classifier')
 # -------------------------------------------------
-class Data:
-    '''
-    Class used to share attributes
-    '''
-
-    out_dir = '/tmp/tests/dmu/ml/cv_classifier'
-# -------------------------------------------------
-def _add_vars(rdf : RDataFrame, d_def : dict[str,str]) -> RDataFrame:
+def _add_vars(rdf : RNode, d_def : dict[str,str]) -> RNode:
     for name, expr in d_def.items():
         rdf = rdf.Define(name, expr)
 
@@ -40,12 +33,16 @@ def _get_train_input():
     rdf_sig = ut.get_rdf(kind='sig')
     rdf_bkg = ut.get_rdf(kind='bkg')
 
-    cfg     = ut.get_config('ml/tests/train_mva.yaml')
-    d_def   = cfg['dataset']['define']
-    rdf_sig = _add_vars(rdf_sig, d_def)
-    rdf_bkg = _add_vars(rdf_bkg, d_def)
+    cfg     = TrainMVAConf.from_package(package = 'dmu_data', loc = 'ml/tests/train_mva.yaml')
+    dataset = cfg.dataset
+    if dataset is None or dataset.define is None:
+        raise ValueError('No definitions found in configuration')
 
-    l_feat_name = cfg['training']['features']
+    d_def   = dataset.define
+    rdf_sig = _add_vars(rdf = rdf_sig, d_def = d_def)
+    rdf_bkg = _add_vars(rdf = rdf_bkg, d_def = d_def)
+
+    l_feat_name = cfg.training.features
     d_sig = rdf_sig.AsNumpy(l_feat_name)
     d_bkg = rdf_bkg.AsNumpy(l_feat_name)
 
@@ -66,16 +63,15 @@ def _get_train_input():
 def _initialize():
     LogStore.set_level('dmu:ml:CVClassifier', 10)
 # -------------------------------------------------
-def test_save_load():
+def test_save_load(tmp_path : Path):
     '''
     Used to save and load class
     '''
-    cfg   = ut.get_config('ml/tests/train_mva.yaml')
+    cfg   = TrainMVAConf.from_package(package = 'dmu_data', loc = 'ml/tests/train_mva.yaml')
 
     model      = cls(cfg=cfg)
-    model_path = f'{Data.out_dir}/save/model.pkl'
-    model_dir  = os.path.dirname(model_path)
-    os.makedirs(model_dir, exist_ok=True)
+    model_path = tmp_path / 'save' / 'model.pkl'
+    model_path.parent.mkdir(parents = True, exist_ok = True)
 
     joblib.dump(model, model_path)
 
@@ -83,21 +79,20 @@ def test_save_load():
 
     print(model)
 # -------------------------------------------------
-def test_fit():
+def test_fit(tmp_path : Path):
     '''
     Test model fitting
     '''
 
-    cfg   = ut.get_config('ml/tests/train_mva.yaml')
+    cfg   = TrainMVAConf.from_package(package = 'dmu_data', loc = 'ml/tests/train_mva.yaml')
 
     df_ft, l_lab = _get_train_input()
 
     model= cls(cfg=cfg)
     model.fit(df_ft, l_lab)
 
-    model_path = f'{Data.out_dir}/fit/model.pkl'
-    model_dir  = os.path.dirname(model_path)
-    os.makedirs(model_dir, exist_ok=True)
+    model_path = tmp_path / 'fit' / 'model.pkl'
+    model_path.parent.mkdir(parents = True, exist_ok = True)
 
     joblib.dump(model, model_path)
 
@@ -107,7 +102,7 @@ def test_predict():
     '''
     Will test probability prediction
     '''
-    cfg   = ut.get_config('ml/tests/train_mva.yaml')
+    cfg   = TrainMVAConf.from_package(package = 'dmu_data', loc = 'ml/tests/train_mva.yaml')
 
     df_ft, l_lab = _get_train_input()
 
@@ -124,7 +119,7 @@ def test_properties():
     Will test if properties (hashes/feature names, etc) can be retrieved
     '''
 
-    cfg   = ut.get_config('ml/tests/train_mva.yaml')
+    cfg   = TrainMVAConf.from_package(package = 'dmu_data', loc = 'ml/tests/train_mva.yaml')
 
     df_ft, l_lab = _get_train_input()
 
@@ -141,22 +136,24 @@ def test_properties():
     log.info(f'Found features: {l_feat}')
     log.info(f'Found hashes: {nhash}')
 # -------------------------------------------------
-def test_save_config():
+# TODO: this test should not exist anymore, the saving functionality is provided by the
+# serializable mixin, which has already been tested
+def test_save_config(tmp_path : Path):
     '''
     Test saving of config
     '''
 
-    cfg_inp = ut.get_config('ml/tests/train_mva.yaml')
+    cfg_inp = TrainMVAConf.from_package(package = 'dmu_data', loc = 'ml/tests/train_mva.yaml')
     df_ft, l_lab = _get_train_input()
 
     model= cls(cfg=cfg_inp)
     model.fit(df_ft, l_lab)
 
-    config_path = f'{Data.out_dir}/save/config.yaml'
-    model.save_cfg(path=config_path)
+    config_path = tmp_path / 'config.yaml'
+    model.save_cfg(path=str(config_path))
 
     with open(config_path, encoding='utf-8') as ifile:
         cfg_out = yaml.safe_load(ifile)
 
-    assert cfg_inp == cfg_out
+    assert cfg_inp.model_dump(mode='json') == cfg_out
 # -------------------------------------------------
