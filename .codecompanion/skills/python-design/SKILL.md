@@ -3,6 +3,26 @@ name       : python-design
 description: Skill used to specify how python projects should be structured
 ---
 
+# Inheritance vs composition
+
+- Whenever you find inheritance that could have been composition, let me know, in case we want to refactor.
+- Do not use inheritance, use composition, e.g. do not:
+
+```python
+class ExtendedModel(BasicModel):
+    extension : Extension
+```
+
+do:
+
+```python
+class ExtendedModel:
+    basic_model : BasicModel
+    extension   : Extension
+```
+
+for both pydantic models and standard classes.
+
 # Containers
 
 - Do not use `zip` if it is possible to create an abstraction that bundles the zipped containers. 
