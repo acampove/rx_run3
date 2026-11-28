@@ -3,6 +3,24 @@ name       : python-design
 description: Skill used to specify how python projects should be structured
 ---
 
+# Temporary files and directories
+
+- Do not hardcode paths for temporary outputs, e.g. do not do:
+
+```python
+
+tmp_dir = '/tmp/scratch_dir/'
+```
+
+Instead use `tmpfile` as in:
+
+```python
+from tempfile import TemporaryDirectory
+
+with TemporaryDirectory() as tmp_dir:
+    ...
+```
+
 # Enums
 
 - Meant to be used when a variable can only adopt a finite number of values.
