@@ -25,7 +25,11 @@ i.e. use `Final` to declare these variables as constant.
 ## Workflow
 - Before editting any piece of code, run pyrefly and ruff on it with the configuration
 in `pyrefly.toml` and `ruff.toml`. Store the diagnostics.
-- Make only the changes requested.
+- Once the changes have been approved, look for comments starting with `REVIEW:`. 
+Those are meant to contain instructions for further changes in the code. 
+    - Implement those changes
+    - Remove the review comments
+    - present the updated code for further approval
 - After editting any piece of code, run pyrefly and ruff on it with the configuration
 in `pyrefly.toml` and `ruff.toml`. Diff with the diagnostics stored originally in order
 to find breaking changes.
