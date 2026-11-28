@@ -3,6 +3,28 @@ name       : python-formatting
 description: Python formatting and coding conventions for this project.
 ---
 
+# Split code
+
+- Do not pack too many actions in a single line, do not do:
+
+```python
+return SavingConf(output = _with_version(path = self.output, version = version, q2bin = q2bin, ana_dir = ana_dir))
+```
+
+do:
+
+```python
+output = _with_version(
+    path    = self.output, 
+    q2bin   = q2bin, 
+    version = version, 
+    ana_dir = ana_dir)
+
+cfg    = SavingConf(output = output)
+
+return cfg
+```
+
 # Paths
 
 - Paths should always use `Path` instead of `str`.
