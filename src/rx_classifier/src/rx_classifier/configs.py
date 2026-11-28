@@ -197,6 +197,28 @@ class ClassifierConf(Serializable, BaseModel, frozen=True, strict=True, extra='f
                 plotting    = plotting,
                 diagnostics = self.diagnostics)
 # --------------------------------------
+class DiagnosticsArgs(Serializable, BaseModel, frozen=True, strict=True, extra='forbid'):
+    '''
+    Class holding the arguments used to run the classifier diagnostics
+    '''
+    sample      : Component
+    '''Name of the sample to run the diagnostics on'''
+
+    trigger     : Trigger
+    '''HLT trigger associated to the sample'''
+
+    q2bin       : Qsq
+    '''q2 bin used for the diagnostics'''
+
+    conf        : str
+    '''Name of the diagnostics config file'''
+
+    max_entries : int = -1
+    '''Limit for the number of entries in the datasets, -1 for no limit'''
+
+    log_level   : LogLevels = LogLevels.info
+    '''Logging level'''
+# --------------------------------------
 class TrainToolConf(Serializable, BaseModel, frozen=True, strict=True, extra='forbid'):
     '''
     Class holding the configuration used to run the classifier training
@@ -213,12 +235,10 @@ class TrainToolConf(Serializable, BaseModel, frozen=True, strict=True, extra='fo
     q2bin        : Qsq
     '''q2 bin used for the training'''
 
-    # REVIEW: This has to be non-negative, use a field to enforce it
-    opt_ntrial   : int = 0
+    opt_ntrial   : Annotated[int, Field(ge = 0)] = 0
     '''Number of tries for the hyperparameter optimization'''
 
-    # REVIEW: This has to be at least one, use a field to enforce it
-    workers      : int = 1
+    workers      : Annotated[int, Field(ge = 1)] = 1
     '''Number of processes, if using parallel processing'''
 
     max_entries  : int = -1
@@ -240,7 +260,7 @@ class DiagnosticsToolConf(Serializable, BaseModel, frozen=True, strict=True, ext
     sub_dir     : str
     '''Subdirectory in the MVA directory where the models are stored'''
 
-    samples     : list[str]
+    samples     : list[Path]
     '''Paths, WRT the data directory, of the YAML files defining the samples'''
 
     diagnostics : CVDiagnosticsConf
