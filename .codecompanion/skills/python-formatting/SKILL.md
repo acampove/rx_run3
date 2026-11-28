@@ -70,6 +70,13 @@ with ExitStack() as stack:
 
 The following instructions are meant to improve readability of generated code.
 
+- Try to align When using ternary expressions like:
+
+```python
+samples     = None if self._cfg.dataset is None                        else self._cfg.dataset.samples
+definitions = None if samples           is None or kind not in samples else samples[kind].definitions
+```
+
 - The code should be aligned for equal signs:
 
 ```python
