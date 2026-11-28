@@ -52,6 +52,7 @@ particle                       = '*'
 pidcalib2                      = '*'
 pyarrow                        = '*'
 pydantic                       = '*'
+pydantic-extra-types           = ">=2.11.1,<3"
 pyrefly                        = '*'
 python-slugify                 = '*'
 pyyaml                         = '*'
