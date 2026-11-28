@@ -89,7 +89,7 @@ def test_fit(tmp_path : Path):
     df_ft, l_lab = _get_train_input()
 
     model= cls(cfg=cfg)
-    model.fit(df_ft, l_lab)
+    model.fit_model(df_ft, l_lab)
 
     model_path = tmp_path / 'fit' / 'model.pkl'
     model_path.parent.mkdir(parents = True, exist_ok = True)
@@ -107,10 +107,10 @@ def test_predict():
     df_ft, l_lab = _get_train_input()
 
     model= cls(cfg=cfg)
-    model.fit(df_ft, l_lab)
+    model.fit_model(df_ft, l_lab)
 
     try:
-        _ = model.predict_proba(df_ft)
+        _ = model.predict_probability(df_ft)
     except CVSameData:
         pass
 # -------------------------------------------------
@@ -124,7 +124,7 @@ def test_properties():
     df_ft, l_lab = _get_train_input()
 
     model= cls(cfg=cfg)
-    model.fit(df_ft, l_lab)
+    model.fit_model(df_ft, l_lab)
 
     l_feat = model.features
     s_hash = model.hashes
@@ -147,7 +147,7 @@ def test_save_config(tmp_path : Path):
     df_ft, l_lab = _get_train_input()
 
     model= cls(cfg=cfg_inp)
-    model.fit(df_ft, l_lab)
+    model.fit_model(df_ft, l_lab)
 
     config_path = tmp_path / 'config.yaml'
     model.save_cfg(path=str(config_path))
