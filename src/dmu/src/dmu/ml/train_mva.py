@@ -5,35 +5,34 @@ Module with TrainMva class
 import os
 import math
 
-from contextlib import contextmanager
-from typing     import Final
-from functools  import partial
-
-import tqdm
 import joblib
 import optuna
-import pandas as pnd
+import tqdm
 import numpy
+import pandas as pnd
 import matplotlib.pyplot as plt
 
-from sklearn.metrics         import roc_curve, auc
-from sklearn.model_selection import StratifiedKFold, cross_val_score
-from sklearn.ensemble        import GradientBoostingClassifier
-
-from ROOT import RDF
-
+import dmu.generic.utilities    as gut
 import dmu.ml.utilities         as ut
 import dmu.pdataframe.utilities as put
 import dmu.plotting.utilities   as plu
-import dmu.generic.utilities    as gut
 import dmu.rdataframe.utilities as rut
 
-from dmu.ml.cv_diagnostics   import CVDiagnostics
-from dmu.ml.cv_classifier    import CVClassifier as cls
-from dmu.plotting            import SavingConf as PlotSavingConf
-from dmu.plotting.plotter_1d import Plotter1D    as Plotter
-from dmu.plotting.matrix     import MatrixPlotter
+from contextlib import contextmanager
+from functools  import partial
+from typing     import Final
+from ROOT       import RDF
+
+from sklearn.ensemble        import GradientBoostingClassifier
+from sklearn.metrics         import roc_curve, auc
+from sklearn.model_selection import StratifiedKFold, cross_val_score
+
 from dmu.logging.log_store   import LogStore, LogLevels
+from dmu.ml.cv_classifier    import CVClassifier as cls
+from dmu.ml.cv_diagnostics   import CVDiagnostics
+from dmu.plotting            import SavingConf as PlotSavingConf
+from dmu.plotting.matrix     import MatrixPlotter
+from dmu.plotting.plotter_1d import Plotter1D    as Plotter
 
 from .configs                import CorrelationConf
 from .configs                import HyperValue
@@ -72,13 +71,9 @@ class TrainMva:
         sig (ROOT dataframe): Holds simulation
         cfg (TrainMVAConf)  : Configuration for the training
         '''
-        self._cfg       = cfg
-        self._auc       = math.nan # This is where the Area Under the ROC curve for the full sample will be saved
-        # TODO: Do not unpack the features here
-        # you can keep them in self._cfg and only
-        # pick them from there
-        self._l_ft_name = cfg.training.features
-        self._pbar : tqdm.tqdm | None = None # Will be set if optimizing hyperparameters
+        self._cfg = cfg
+        self._auc = math.nan # This is where the Area Under the ROC curve for the full sample will be saved
+        self._pbar: tqdm.tqdm | None = None # Will be set if optimizing hyperparameters
 
         self._rdf_sig_org = sig
         self._rdf_bkg_org = bkg
@@ -258,7 +253,7 @@ class TrainMva:
         return rdf
     # ---------------------------------------------
     def _get_sample_inputs(self, rdf : RDF.RNode, label : int) -> tuple[pnd.DataFrame, list[int]]:
-        d_ft = rdf.AsNumpy(self._l_ft_name)
+        d_ft = rdf.AsNumpy(self._cfg.training.features)
         df   = pnd.DataFrame(d_ft)
         df   = self._pre_process_nans(df)
         df   = ut.cleanup(df)
@@ -665,7 +660,7 @@ class TrainMva:
                 l_y   = l_brej,
                 l_v   = l_score,
                 form  = ann.form,
-                color = ann.color,
+                color = ann.color.as_hex(),
                 xoff  = ann.xoff,
                 yoff  = ann.yoff,
                 size  = ann.size)

@@ -14,9 +14,9 @@ from ROOT                    import RDF
 from dmu.ml.cv_classifier    import CVClassifier
 from dmu.ml.cv_predict       import CVPredict
 from dmu.logging.log_store   import LogStore
-from dmu.plotting            import Config1D
 from dmu.plotting.plotter_1d import Plotter1D as Plotter
 
+from .configs                import CorrelationMethod
 from .configs                import CVDiagnosticsConf
 
 NPA = numpy.ndarray
@@ -44,26 +44,37 @@ class CVDiagnostics:
         rdf    : RDF.RNode,
         cfg    : CVDiagnosticsConf):
 
-        self._l_model = models
-        self._cfg     = cfg
-        self._rdf     = rdf
-        # TODO: _target should not exist, wherever you need _target, you should
-        # be able to extract it from the config _cfg object.
-        self._target  = cfg.correlations.target.name
-        self._l_feat  = self._get_features()
-        self._d_xlab  = self._get_xlabels()
+        self._l_model  = models
+        self._cfg      = cfg
+        self._rdf      = rdf
+        self._features = self._get_features()
+        self._d_xlab   = self._get_xlabels()
     # -------------------------
-    # TODO: Add docstrings in places like this
+    @property
+    def target(self) -> str:
+        '''
+        Returns the name of the target column, from the configuration
+        '''
+        return self._cfg.correlations.target.name
+    # -------------------------
     def _get_features(self) -> list[str]:
+        '''
+        Returns the names of the features used in the training, from the model configuration
 
-        cfg   = self._l_model[0].cfg # All models for all folds, contain same features
-        # TODO: Use meaningful names, e.g. features, not l_var
-        l_var = cfg.training.features
+        All models contain the same features, so only the first one is consulted
+        '''
+        cfg      = self._l_model[0].cfg
+        features = cfg.training.features
 
-        return l_var
+        return features
     # -------------------------
-    # TODO: Add docstrings
-    def _get_xlabels(self) -> dict[str,str]:
+    def _get_xlabels(self) -> dict[str, str]:
+        '''
+        Returns the mapping from variable name to the label to use in the x axis of the plots
+
+        The labels are extracted from the plot configuration of the features
+        and of the target overlay
+        '''
         cfg   = self._l_model[0].cfg
         plots = cfg.plotting.features.plots
 
@@ -75,7 +86,7 @@ class CVDiagnostics:
 
             d_lab[var_id] = labels[0]
 
-        target = self._target
+        target = self.target
         overlay= self._cfg.correlations.target.overlay
         if overlay is None:
             xlabel = target
@@ -95,6 +106,9 @@ class CVDiagnostics:
         return d_lab
     # -------------------------
     def _add_columns(self, rdf : RDF.RNode) -> RDF.RNode:
+        '''
+        Applies the column definitions from the model configuration and returns the updated dataframe
+        '''
         cfg     = self._l_model[0].cfg
         dataset = cfg.dataset
         d_def   = None if dataset is None else dataset.define
@@ -108,6 +122,9 @@ class CVDiagnostics:
         return rdf
     # -------------------------
     def _get_scores(self) -> NPA:
+        '''
+        Returns the array of scores, either from the models or from a column in the dataframe
+        '''
         name = self._cfg.score_from_rdf
         if name is None:
             log.debug('Using score from model')
@@ -121,31 +138,40 @@ class CVDiagnostics:
         return arr_score
     # -------------------------
     def _get_arrays(self) -> dict[str, NPA]:
-        rdf   = self._add_columns(self._rdf)
-        l_col = [ name for name in rdf.GetColumnNames() ]
+        '''
+        Returns the values of the features and target in the dataframe, together with the scores
+        '''
+        rdf     = self._add_columns(self._rdf)
+        columns = [ name for name in rdf.GetColumnNames() ]
 
-        missing= False
-        l_var  = self._l_feat + [self._target]
-        for var in l_var:
-            if var not in l_col:
-                log.error(f'{"Missing":<20}{var}')
-                missing=True
+        missing = False
+        features= self._features + [self.target]
+        for feature in features:
+            if feature not in columns:
+                log.error(f'{"Missing":<20}{feature}')
+                missing = True
 
         if missing:
             raise ValueError('Columns missing')
 
-        d_var          = rdf.AsNumpy(l_var)
-        d_var['score'] = self._get_scores()
+        arrays         = rdf.AsNumpy(features)
+        arrays['score']= self._get_scores()
 
-        return d_var
+        return arrays
     # -------------------------
-    def _run_correlations(self, method : str, ax : Axis) -> Axis:
-        d_arr      = self._get_arrays()
-        arr_target = d_arr[self._target]
+    def _run_correlations(self, method : CorrelationMethod, ax : Axis) -> Axis:
+        '''
+        For given method:
 
-        d_corr= {}
+        - Calculates the correlations of the features and score with the target
+        - Plots correlations
+        '''
+        d_arr      = self._get_arrays()
+        arr_target = d_arr[self.target]
+
+        d_corr = {}
         for name, arr_val in d_arr.items():
-            if name == self._target:
+            if name == self.target:
                 continue
 
             d_corr[name] = self._calculate_correlations(var=arr_val, target=arr_target, method=method)
@@ -154,7 +180,10 @@ class CVDiagnostics:
 
         return ax
     # -------------------------
-    def _plot_correlations(self, d_corr : dict[str,float], method : str, ax : Axis) -> Axis:
+    def _plot_correlations(self, d_corr : dict[str, float], method : CorrelationMethod, ax : Axis) -> Axis:
+        '''
+        Plots the correlations for one method, on the given axes
+        '''
         df             = pnd.DataFrame.from_dict(d_corr, orient="index", columns=[method])
         df['variable'] = df.index.map(self._d_xlab)
 
@@ -170,6 +199,9 @@ class CVDiagnostics:
         return ax
     # -------------------------
     def _save_plot(self) -> None:
+        '''
+        Saves the correlation plot
+        '''
         plot_dir = self._cfg.output
         os.makedirs(plot_dir, exist_ok=True)
 
@@ -191,7 +223,10 @@ class CVDiagnostics:
         plt.savefig(plot_path)
         plt.close()
     # -------------------------
-    def _remove_nans(self, var : NPA, tgt : NPA) -> tuple[NPA,NPA]:
+    def _remove_nans(self, var : NPA, tgt : NPA) -> tuple[NPA, NPA]:
+        '''
+        Removes the entries where either of the two arrays has a NaN
+        '''
         arr_nan_var = numpy.isnan(var)
         arr_nan_tgt = numpy.isnan(tgt)
         arr_is_nan  = numpy.logical_or(arr_nan_var, arr_nan_tgt)
@@ -202,15 +237,24 @@ class CVDiagnostics:
 
         return var, tgt
     # -------------------------
-    def _calculate_correlations(self, var : NPA, target : NPA, method : str) -> float:
+    def _calculate_correlations(self, var : NPA, target : NPA, method : CorrelationMethod) -> float:
+        '''
+        Calculates the correlation coefficient between one variable and the target
+
+        Parameters
+        -------------
+        var    : Values of the variable
+        target : Values of the target
+        method : Correlation coefficient to calculate
+        '''
         var, target = self._remove_nans(var, target)
 
-        if method == 'Pearson':
+        if method == CorrelationMethod.pearson:
             mat         = numpy.corrcoef(var, target)
 
             return mat[0,1]
 
-        if method == r'Kendall-$\tau$':
+        if method == CorrelationMethod.kendall_tau:
             tau, _ = kendalltau(var, target)
 
             return tau
@@ -227,8 +271,8 @@ class CVDiagnostics:
             return
 
         arr_score  = self._get_scores()
-        arr_target = self._rdf.AsNumpy([self._target])[self._target]
-        rdf        = RDF.FromNumpy({'Score' : arr_score, self._target : arr_target})
+        arr_target = self._rdf.AsNumpy([self.target])[self.target]
+        rdf        = RDF.FromNumpy({'Score' : arr_score, self.target : arr_target})
 
         d_rdf : dict[str, RDF.RNode] = {}
         for wp in overlay.wp:
@@ -236,12 +280,7 @@ class CVDiagnostics:
             expr        = f'Score > {wp:.3}'
             d_rdf[name] = rdf.Filter(expr)
 
-        # NOTE: Can't you use overlay as the config directly here?
-        # isn't overlay a Config1D?
-        cfg_plt = Config1D(
-                saving  = overlay.saving,
-                plots   = overlay.plots,
-                general = overlay.general)
+        cfg_plt = overlay.to_config_1d()
 
         ptr=Plotter(d_rdf=d_rdf, cfg=cfg_plt)
         ptr.run()

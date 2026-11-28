@@ -3,20 +3,37 @@ Module holding pydantic models defining the configuration
 of the classes in the ml subpackage
 '''
 
-from pathlib import Path
+from enum                        import StrEnum, auto
+from pathlib                     import Path
+from typing                      import Annotated
 
-from pydantic     import BaseModel
-from dmu.generic  import Serializable
-from dmu.plotting import Config1D
-from dmu.plotting import GenericConf
-from dmu.plotting import PlotConf
-from dmu.plotting import SavingConf as PlotSavingConf
+from pydantic                    import BaseModel
+from pydantic                    import Field
+from pydantic_extra_types.color  import Color
+from dmu.generic                 import Serializable
+from dmu.plotting                import Config1D
+from dmu.plotting                import GenericConf
+from dmu.plotting                import PlotConf
+from dmu.plotting                import SavingConf as PlotSavingConf
 
 HyperValue = bool | int | float | str
 '''
 Type of a single hyperparameter value, matching the types
 accepted by scikit-learn classifiers
 '''
+
+class HyperParameter(StrEnum):
+    '''
+    Names of the hyperparameters accepted by the scikit-learn classifier
+    '''
+    loss              = auto()
+    learning_rate     = auto()
+    subsample         = auto()
+    n_estimators      = auto()
+    max_depth         = auto()
+    max_features      = auto()
+    min_samples_split = auto()
+    min_samples_leaf  = auto()
 # --------------------------------------
 class SampleConf(Serializable, BaseModel, frozen=True, strict=True, extra='forbid'):
     '''
@@ -45,15 +62,13 @@ class TrainingConf(Serializable, BaseModel, frozen=True, strict=True, extra='for
     features : list[str]
     '''Names of the columns used as training features'''
 
-    # TODO: Need another anotated field to enforce nfold to be non-negative
-    nfold    : int
+    nfold    : Annotated[int, Field(ge = 1)]
     '''Number of folds used in the cross validation'''
 
     rdm_stat : int
     '''Random state used to shuffle data before splitting it in folds'''
 
-    # TODO: Here instead of a string, we could have an StrEnum for the hyperparameter
-    hyper    : dict[str, HyperValue]
+    hyper    : dict[HyperParameter, HyperValue]
     '''Hyperparameters passed to the scikit-learn classifier'''
 # --------------------------------------
 class SavingConf(Serializable, BaseModel, frozen=True, strict=True, extra='forbid'):
@@ -67,25 +82,22 @@ class AnnotationConf(Serializable, BaseModel, frozen=True, strict=True, extra='f
     '''
     Class holding configuration of annotations on ROC plots
     '''
-    # TODO: Here we need constraints like: Annotated[float, Field(ge=0.0, le=1.0)]
-    sig_eff : list[float] | None = None
+    sig_eff : list[Annotated[float, Field(ge = 0.0, le = 1.0)]] | None = None
     '''Signal efficiencies at which scores will be annotated'''
 
     form    : str = '{}'
     '''Format string used to print the annotated score'''
 
-    # TODO: Use pydantic's color type for this and use to_hex when used by matplotlib
-    color   : str = 'black'
+    color   : Color = Color('black')
     '''Color of the markers and annotations'''
 
-    # TODO: Stuff blow should use Annotations to validate value
     xoff    : int = 0
     '''Offset in x of the annotation text'''
 
     yoff    : int = -20
     '''Offset in y of the annotation text'''
 
-    size    : int = 20
+    size    : Annotated[int, Field(ge = 1)] = 20
     '''Font size of the annotation text'''
 # --------------------------------------
 class RocConf(Serializable, BaseModel, frozen=True, strict=True, extra='forbid'):
@@ -175,9 +187,21 @@ class TargetOverlayConf(Serializable, BaseModel, frozen=True, strict=True, extra
     plots   : dict[str, PlotConf]
     '''Mapping from variable name to its plot configuration'''
 
-    # TODO: These working points are probabilities, use an field to validate it
-    wp : list[float] | None = None
+    wp : list[Annotated[float, Field(ge = 0.0, le = 1.0)]] | None = None
     '''Working points used to filter the data before overlaying it'''
+    # --------------------------------------
+    def to_config_1d(self) -> Config1D:
+        '''
+        Composes the Config1D used to plot the overlay, from the fields of this configuration
+
+        Returns
+        -------------
+        Configuration to be used by the Plotter1D tool
+        '''
+        return Config1D(
+                saving  = self.saving,
+                plots   = self.plots,
+                general = self.general)
 # --------------------------------------
 class TargetConf(Serializable, BaseModel, frozen=True, strict=True, extra='forbid'):
     '''
@@ -189,6 +213,13 @@ class TargetConf(Serializable, BaseModel, frozen=True, strict=True, extra='forbi
     overlay : TargetOverlayConf | None = None
     '''Configuration of the overlay of the target at different working points'''
 # --------------------------------------
+class CorrelationMethod(StrEnum):
+    '''
+    Correlation coefficients that can be calculated
+    '''
+    pearson     = 'Pearson'
+    kendall_tau = 'Kendall-$\\tau$'
+# --------------------------------------
 class CorrelationsConf(Serializable, BaseModel, frozen=True, strict=True, extra='forbid'):
     '''
     Class holding configuration of the correlation studies
@@ -196,8 +227,7 @@ class CorrelationsConf(Serializable, BaseModel, frozen=True, strict=True, extra=
     target  : TargetConf
     '''Configuration of the target variable'''
 
-    # TODO: These methods should not be strings but StrEnums
-    methods : list[str]
+    methods : list[CorrelationMethod]
     '''Correlation coefficients to calculate'''
 
     figure  : FigureConf
