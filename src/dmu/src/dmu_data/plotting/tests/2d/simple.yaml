@@ -1,0 +1,23 @@
+# Minimal valid 2D plotting configuration
+
+saving:
+    plt_dir : /tmp/tests/dmu/plotting/2d/simple
+general:
+    size : [10, 10]
+plots_2d:
+    - varx : x
+      vary : y
+      name : xy
+axes:
+    x:
+        binning:
+            low    : -3.0
+            high   : 3.0
+            n_bins : 40
+        label: 'x'
+    y:
+        binning:
+            low    : -5.0
+            high   : 5.0
+            n_bins : 40
+        label: 'y'

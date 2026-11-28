@@ -1,0 +1,22 @@
+# 2D plotting configuration exercising quantile based binning
+
+saving:
+    plt_dir : /tmp/tests/dmu/plotting/2d/quantile
+general:
+    size : [12, 12]
+plots_2d:
+    - varx : x
+      vary : y
+      name : xy_qnt
+axes:
+    x:
+        binning:
+            n_bins   : 30
+            quantile : 0.99
+        label: 'x'
+    y:
+        binning:
+            low    : -1.0
+            high   : 1.0
+            n_bins : 30
+        label: 'y'

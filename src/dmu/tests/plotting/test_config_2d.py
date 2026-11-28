@@ -10,15 +10,10 @@ from dmu.plotting import Config2D
 log=LogStore.add_logger('dmu:plotting:test_config_2d')
 
 _CONFIG_LOCATIONS : Final[list[str]] = [
-    '2d/mass_q2_rk.yaml',
-    '2d/mass_q2_rkst.yaml',
-    '2d/mass_high_q2.yaml',
-    '2d/ep_em_pide_rk.yaml',
-    '2d/ep_em_pide_rkst.yaml',
-    '2d/ep_em_momentum.yaml',
-    '2d/cmb_prc_rk.yaml',
-    '2d/cmb_prc_rkst.yaml']
-'''Paths, WRT the `rx_plotter_data` package, of all the 2D plot config files'''
+    'plotting/tests/2d/simple.yaml',
+    'plotting/tests/2d/multiple.yaml',
+    'plotting/tests/2d/quantile.yaml']
+'''Paths, WRT the `dmu_data` package, of the 2D plot config files'''
 # ----------------------
 @pytest.mark.parametrize('loc', _CONFIG_LOCATIONS)
 def test_load_all(loc : str):
@@ -27,11 +22,11 @@ def test_load_all(loc : str):
 
     Parameters
     ------------
-    loc: Path of config file, WRT the `rx_plotter_data` package
+    loc: Path of config file, WRT the `dmu_data` package
     '''
     log.info(f'Loading: {loc}')
     cfg = Config2D.from_package(
-        package = 'rx_plotter_data',
+        package = 'dmu_data',
         loc     = loc)
 
     assert len(cfg.plots_2d) > 0

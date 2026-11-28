@@ -1,0 +1,37 @@
+# 2D plotting configuration with several plots sharing axes
+
+saving:
+    plt_dir : /tmp/tests/dmu/plotting/2d/multiple
+general:
+    size : [15, 12]
+plots_2d:
+    - varx : x
+      vary : y
+      wgt  : w
+      name : xy_wgt
+      log  : true
+    - varx : x
+      vary : z
+      name : xz
+    - varx : y
+      vary : z
+      name : yz
+axes:
+    x:
+        binning:
+            low    : -3.0
+            high   : 3.0
+            n_bins : 50
+        label: '$x$'
+    y:
+        binning:
+            low    : -5.0
+            high   : 5.0
+            n_bins : 50
+        label: '$y$'
+    z:
+        binning:
+            low    : 0.0
+            high   : 16.0
+            n_bins : 50
+        label: '$z$'
