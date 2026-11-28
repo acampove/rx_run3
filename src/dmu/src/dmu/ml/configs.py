@@ -10,11 +10,15 @@ from typing                      import Annotated
 from pydantic                    import BaseModel
 from pydantic                    import Field
 from pydantic_extra_types.color  import Color
+from dmu                         import LogStore
 from dmu.generic                 import Serializable
 from dmu.plotting                import Config1D
 from dmu.plotting                import GenericConf
 from dmu.plotting                import PlotConf
 from dmu.plotting                import SavingConf as PlotSavingConf
+from rx_common                   import Qsq
+
+log = LogStore.add_logger('dmu:ml:configs')
 
 HyperValue = bool | int | float | str
 '''
@@ -71,12 +75,62 @@ class TrainingConf(Serializable, BaseModel, frozen=True, strict=True, extra='for
     hyper    : dict[HyperParameter, HyperValue]
     '''Hyperparameters passed to the scikit-learn classifier'''
 # --------------------------------------
+def _with_version(
+    path    : str,
+    version : str,
+    q2bin   : str,
+    ana_dir : Path) -> Path:
+    '''
+    Replaces the VERSION placeholder in the path with version/q2bin and makes it absolute
+
+    path   : Path template containing a VERSION placeholder
+    version: Version used to replace the placeholder
+    q2bin  : q2 bin used to replace the placeholder
+    ana_dir: Base directory for the absolute path
+
+    Returns
+    -------------
+    Absolute path with the placeholder replaced
+    '''
+    if 'VERSION' not in path:
+        log.error(f'VERSION expected in: {path}')
+        raise ValueError(f'VERSION expected in: {path}')
+
+    replacement = f'{version}/{q2bin}'
+
+    path = path.replace('VERSION', replacement)
+
+    return ana_dir / path
+# --------------------------------------
 class SavingConf(Serializable, BaseModel, frozen=True, strict=True, extra='forbid'):
     '''
     Class holding configuration of where training output is stored
     '''
     output : Path
     '''Directory where the training output will be stored'''
+    # --------------------------------------
+    def with_version(self, version : str, q2bin : Qsq, ana_dir : Path) -> 'SavingConf':
+        '''
+        Returns a copy with the VERSION placeholder in the output path replaced
+        and the path made absolute
+
+        version: Version used to replace the placeholder
+        q2bin  : q2 bin used to replace the placeholder
+        ana_dir: Base directory for the absolute path
+
+        Returns
+        -------------
+        Copy of the model with the overridden path
+        '''
+        output = _with_version(
+            path    = str(self.output),
+            version = version,
+            q2bin   = q2bin,
+            ana_dir = ana_dir)
+
+        cfg = SavingConf(output = output)
+
+        return cfg
 # --------------------------------------
 class AnnotationConf(Serializable, BaseModel, frozen=True, strict=True, extra='forbid'):
     '''
@@ -190,6 +244,29 @@ class TargetOverlayConf(Serializable, BaseModel, frozen=True, strict=True, extra
     wp : list[Annotated[float, Field(ge = 0.0, le = 1.0)]] | None = None
     '''Working points used to filter the data before overlaying it'''
     # --------------------------------------
+    def with_version(self, version : str, q2bin : Qsq, ana_dir : Path) -> 'TargetOverlayConf':
+        '''
+        Returns a copy with the VERSION placeholder in the plot directory replaced
+        and the path made absolute
+
+        version: Version used to replace the placeholder
+        q2bin  : q2 bin used to replace the placeholder
+        ana_dir: Base directory for the absolute path
+
+        Returns
+        -------------
+        Copy of the model with the overridden path
+        '''
+        plt_dir = _with_version(
+            path    = str(self.saving.plt_dir),
+            version = version,
+            q2bin   = q2bin,
+            ana_dir = ana_dir)
+
+        saving = PlotSavingConf(plt_dir = plt_dir)
+
+        return self.model_copy(update = {'saving' : saving})
+    # --------------------------------------
     def to_config_1d(self) -> Config1D:
         '''
         Composes the Config1D used to plot the overlay, from the fields of this configuration
@@ -245,6 +322,41 @@ class CVDiagnosticsConf(Serializable, BaseModel, frozen=True, strict=True, extra
 
     score_from_rdf : str | None = None
     '''Name of the column holding the score, when it comes from the dataframe instead of the models'''
+    # --------------------------------------
+    def with_version(self, version : str, q2bin : Qsq, ana_dir : Path) -> 'CVDiagnosticsConf':
+        '''
+        Returns a copy with the VERSION placeholders in its paths replaced
+        and the paths made absolute
+
+        version: Version used to replace the placeholder
+        q2bin  : q2 bin used to replace the placeholder
+        ana_dir: Base directory for the absolute path
+
+        Returns
+        -------------
+        Copy of the model with the overridden paths
+        '''
+        correlations = self.correlations
+        if correlations is None:
+            log.debug('No correlations section found in configuration')
+
+            return self
+
+        output = _with_version(
+            path    = str(self.output),
+            version = version,
+            q2bin   = q2bin,
+            ana_dir = ana_dir)
+
+        overlay = correlations.target.overlay
+        if overlay is not None:
+            overlay      = overlay.with_version(version = version, q2bin = q2bin, ana_dir = ana_dir)
+            target       = correlations.target.model_copy(update = {'overlay' : overlay})
+            correlations = correlations.model_copy(update = {'target' : target})
+
+        return self.model_copy(update = {
+            'output'       : output,
+            'correlations' : correlations})
 # --------------------------------------
 class TrainMVAConf(Serializable, BaseModel, frozen=True, strict=True, extra='forbid'):
     '''
