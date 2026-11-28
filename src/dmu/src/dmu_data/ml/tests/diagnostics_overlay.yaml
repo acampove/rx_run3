@@ -18,12 +18,10 @@ correlations:
         plt_dir : /tmp/tests/dmu/ml/cv_diagnostics/overlay
       plots:
         z :
-          binning    : [-4, 4, 10]
+          binning    : {low: -4, high: 4, n_bins: 10}
           yscale     : 'linear'
           labels     : ['$z$', 'Entries']
           normalized : true
-          styling :
-            linestyle: '-'
   methods:
     - Pearson
     - Kendall-$\tau$
