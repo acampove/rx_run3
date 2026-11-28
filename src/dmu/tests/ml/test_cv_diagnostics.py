@@ -3,12 +3,11 @@ Module with functions testing CVDiagnostics class
 '''
 import mplhep
 import pytest
-import matplotlib.pyplot as plt
+import matplotlib.pyplot     as plt
 
-from dmu.logging.log_store import LogStore
-from dmu.ml.cv_diagnostics import CVDiagnostics
-
-import dmu.testing.utilities as ut
+from dmu         import LogStore
+from dmu.ml      import CVDiagnostics
+from dmu.testing import utilities as ut
 
 log = LogStore.add_logger('dmu:ml:test_cv_diagnostics')
 # -------------------------------
