@@ -60,3 +60,23 @@ c:
 
 Because these configuration will be loaded with pydantic with `extra='ignore'`
 
+# Readability
+
+- Use alignment to increase redability, e.g. do not do:
+
+```yaml
+alpha: 1
+beta: 2
+upsilon: 3
+eta: 4
+```
+
+do:
+
+```yaml
+alpha  : 1
+beta   : 2
+upsilon: 3
+eta    : 4
+```
+
