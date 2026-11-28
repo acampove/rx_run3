@@ -3,6 +3,18 @@ name       : python-design
 description: Skill used to specify how python projects should be structured
 ---
 
+# Enums
+
+- Meant to be used when a variable can only adopt a finite number of values.
+E.g. if a classifier supports 5 hyperparmaeters, do not use strings to represent them, instead:
+
+```python
+class Hyperparameter(StrEnum):
+    depth = auto()
+    width = auto()
+    ...
+```
+
 # Inheritance vs composition
 
 - Whenever you find inheritance that could have been composition, let me know, in case we want to refactor.
