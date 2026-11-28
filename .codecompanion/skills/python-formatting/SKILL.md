@@ -3,6 +3,21 @@ name       : python-formatting
 description: Python formatting and coding conventions for this project.
 ---
 
+# Paths
+
+- Paths should always use `Path` instead of `str`.
+- When concatenating paths do:
+
+```python
+path / 'string' / 'file.txt'
+```
+
+don't do:
+
+```python
+f'{path}/string/file.txt'
+```
+
 # Functions
 
 ## Arguments
