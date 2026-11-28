@@ -7,6 +7,9 @@ from .tree        import TTree
 from .file_merger import TFileMerger
 from .numba       import Numba
 
+kWarning          : int
+gErrorIgnoreLevel : int
+
 __all__ = [
     'RDF',
     'Numba',
@@ -18,4 +21,6 @@ __all__ = [
     'TFileMerger',
     'CutIterator',
     'EnableImplicitMT',
-    'gInterpreter']
+    'gInterpreter',
+    'kWarning',
+    'gErrorIgnoreLevel']
