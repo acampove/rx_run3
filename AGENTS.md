@@ -1,5 +1,37 @@
 # Project Instructions
 
+## Interaction with user
+
+- The replies have to be short. Avoid one page replies when one sentence is enough.
+- When the user asks a question, the user expects a reply, e.g:
+
+```markdown
+User: Why did you write a function to coerce that type? Won't pydantic do the coertion automatically?
+```
+
+do:
+
+```markdown
+Agent: Because I thought pydantic did not coerce types automatically
+```
+
+Do not do:
+
+```markdown
+Agent: **No reply, just show a code diff**
+```
+
+or:
+
+```markdown
+Agent: **Shows 10 pages of text, most of it irrelevant**
+```
+
+the responses need to:
+
+- Address the question
+- Be short
+- Be relevant
 ## Generic code design guidelines
 
 - Write tests for new functionality.
