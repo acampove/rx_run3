@@ -5,6 +5,9 @@ description: Skill used to specify how python projects should be structured
 
 # Constants
 
+- If a variable is used once inside a function, do not make it a constant. Constants are:
+    - Meant to never change once initialized
+    - Used by multiple functions
 - These are meant to be used instead of magic numbers or magic strings.
 - The constants are meant to be upper case and go at the beggining of the module, before the first class or functions
 - The constants shouls start with a leading undescore, unless they are used outside the module.
