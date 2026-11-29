@@ -5,17 +5,17 @@ RUN  curl -fsSL https://pixi.sh/install.sh | PIXI_VERSION=v0.83.0 sh
 ENV  PATH="$HOME/.pixi/bin:${PATH}"
 
 # ---------- development gpu image ----------
-FROM base AS full_gpu
+FROM base AS rx_full_gpu
 COPY pixi.toml pixi.lock ./
 RUN  pixi install --frozen -e dev-gpu
 CMD  ["pixi", "install", "&&", "pixi", "shell", "-e", "dev-gpu"]
 # ---------- development gpu image ----------
-FROM base AS full_cpu
+FROM base AS rx_full_cpu
 COPY pixi.toml pixi.lock ./
 RUN  pixi install --frozen -e dev-cpu
 CMD  ["pixi", "install", "&&", "pixi", "shell", "-e", "dev-cpu"]
 # ---------- CI/CD image ----------
-FROM base AS cicd
+FROM base AS rx_cicd
 COPY pixi.toml pixi.lock ./
 RUN  pixi install --frozen -e ci-cd
 COPY src/             ./src
