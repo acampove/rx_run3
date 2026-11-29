@@ -2,6 +2,14 @@
 
 ## Interaction with user
 
+- When the user starts its interaction with `Q:`, the user expects and answer, i.e.
+
+```markdown
+Q: What time is it?
+LLM: It is 3:23
+```
+The output is a string, ideally a short and simple string. You won't call any tool.
+
 - The replies have to be short. Avoid one page replies when one sentence is enough.
 - When the user asks a question, the user expects a reply, e.g:
 
