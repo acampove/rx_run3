@@ -1,5 +1,13 @@
 # Project Instructions
 
+## Temporary files
+
+- Leave temporary/intermediate files in `./pi/tmp/`. This includes:
+    - Summaries of code reviews
+    - Error messages
+
+do not leave them in the root of the package.
+
 ## Interaction with user
 
 - When the user starts its interaction with `Q:`, the user expects and answer, i.e.
