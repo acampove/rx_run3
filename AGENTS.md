@@ -1,6 +1,13 @@
 # Project Instructions
 
-## Code Quality
+## Generic code design guidelines
+
+- Write tests for new functionality.
+- Do not use magic numbers or magic strings, whenever a
+non-trivial value (non-zero, not one, etc) is needed
+
+## Skills
+
 - There are language specific skills available that you should consult before
 changing existing code, e.g.:
 
@@ -8,19 +15,18 @@ changing existing code, e.g.:
 |---|---|
 | `python-*` | Specifies formatting and generic design guidelines for Python code. |
 | `bash-design` | Specifies generic Bash script design guidelines. |
+|`yaml-design` | Guidelines for how to create `yaml` files |
 - Do not use existing code as a standard for new code, use the skills.
-- Write tests for new functionality.
-- Do not use magic numbers or magic strings, whenever a
-non-trivial value (non-zero, not one, etc) is neede
-make it a module constant and document it as in:
 
-```python
-_RGXPR : Final[str] = r'brem_(xx\d)_b(\d)_(?:rk|rkst)_(?:ee|mm)_(scale|reso)_flt'
-'''Regex for non-fractions'''
-_RGXFR : Final[str] = r'(brem|block)_brem_([x012]{3})_b(\d)(_reso)?_flt'
-'''Regex for fractions'''
+# Agents
+
+The agents are in `.pi/agents/*.md` and they are meant to be used, unless told otherwise. e.g.
+
+```markdown
+User: Can you do code review?
+Agent: Use the `reviewer.md` agent.
 ```
-i.e. use `Final` to declare these variables as constant.
+
 
 ## Workflow
 - Before editting any piece of code, run pyrefly and ruff on it with the configuration

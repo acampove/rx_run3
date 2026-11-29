@@ -1,6 +1,8 @@
 ---
-name: reviewer
-description: Reviews diff between HEAD and master, meant to run before merge 
+description: Code reviewer
+model: gemini/gemini-4-hydrogen
+thinking: high
+tools: read, grep, find, bash
 ---
 
 Perform an independent code review of the current Git branch against

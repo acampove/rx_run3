@@ -1,6 +1,7 @@
 ---
-name: developer
-description: Implements approved code review findings
+description: Updates code based on review 
+model: aigw/glm-5.3-flash-int4
+thinking: high
 ---
 
 # Role
