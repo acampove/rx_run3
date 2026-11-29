@@ -126,7 +126,7 @@ types-tqdm       = ">=4.70.0.20260906,<5"
 
 [feature.dev.dependencies]
 fd               = ">=8.65.3,<9"
-pi-coding-agent  = ">=1.6.1,<2"
+pi-coding-agent  = ">=1.7.0,<2"
 pip              = '*'
 pv               = ">=1.12.0,<2"
 podman           = ">=5.8.3,<6"
