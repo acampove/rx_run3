@@ -36,6 +36,6 @@ tests:
   stage        : tests
   image        : "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHA"
   before_script:
-    - cd /workspace
+    - cd /rx
   script:
     - pixi run -e ci-cd test-all

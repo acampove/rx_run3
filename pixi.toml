@@ -148,21 +148,13 @@ git-delta        = ">=0.20.1,<0.21"
 tig              = ">=2.6.1,<3"
 duckdb-cli       = ">=2.0.0,<3"
 
-[feature.cpu.tasks]
-build-cpu       = {
-    cmd         = 'podman build --target rx_full_cpu --network=host -t rx_full_cpu -f Dockerfile .',
-    description = 'Builds podman image from dockerfile using full with CPU packages'}
-container-cpu   = {
-    cmd         = "podman run -it --rm --tmpfs /rx/.pixi --network=host -v $ANADIR:/data:Z -v $PIXI_WORKSPACE_ROOT:/rx:Z -v $HOME:/opt/app-root/src:Z -e ANADIR=/data localhost/rx_full_cpu",
-    description = 'Create a container with full tag of image', depends-on = ['build-cpu']}
-# --------------------
 [feature.cicd.tasks]
-build-cicd      = {
-    cmd         = 'podman build --target rx_cicd --network=host -t rx_cicd -f Dockerfile .',
+build           = {
+    cmd         = 'podman build --network=host -t rx -f Dockerfile .',
     description = 'Builds podman image from dockerfile using CI/CD environment packages'}
-container-cicd  = {
-    cmd         = "podman run -it --rm --network=host -v $ANADIR:/data:Z -e ANADIR=/data localhost/rx_cicd",
-    description = 'Create a container with CI/CD tag of image', depends-on = ['build-cicd']}
+container       = {
+    cmd         = "podman run -it --rm --network=host -v $ANADIR:/data:Z -e ANADIR=/data localhost/rx",
+    description = 'Create a container with CI/CD tag of image', depends-on = ['build']}
 test-dmu        = {
     cmd         = 'pytest src/dmu --ignore=src/dmu/tests/stats --ignore=src/dmu/tests/rfile --ignore=src/dmu/tests/testing',
     description = 'Run dmu tests inside the podman container'}
