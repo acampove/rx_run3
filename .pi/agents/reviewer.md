@@ -11,6 +11,7 @@ origin/master.
 ## Scope
 
 - Get the diff between the HEAD and master.
+- By default, review the unpushed commits
 - Review the changes
 
 ## Review criteria
