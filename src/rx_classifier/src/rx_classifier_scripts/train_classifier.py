@@ -3,7 +3,6 @@ Script in charge of training classifier
 '''
 import glob
 import os
-import shutil
 import tempfile
 
 import matplotlib.pyplot as plt
@@ -13,17 +12,17 @@ import tyro
 
 import dmu.generic.utilities as gut
 
-from pathlib import Path
-from typing  import Literal
+from pathlib              import Path
+from typing               import Final, Literal
 
-from ROOT                import RDF, RDataFrame, kWarning
-from rx_classifier       import ClassifierConf
-from rx_classifier       import ClassifierSample
-from rx_classifier       import TrainToolConf
-from rx_common           import Component
-from rx_common           import Trigger
-from rx_data.rdf_getter  import RDFGetter
-from rx_selection        import selection as sel
+from ROOT                 import RDF, RDataFrame, kWarning
+from rx_classifier        import ClassifierConf
+from rx_classifier        import ClassifierSample
+from rx_classifier        import TrainToolConf
+from rx_common            import Component
+from rx_common            import Trigger
+from rx_data.rdf_getter   import RDFGetter
+from rx_selection         import selection as sel
 
 from dmu.logging.log_store import LogStore
 from dmu.ml.train_mva      import TrainMva
@@ -35,8 +34,11 @@ log = LogStore.add_logger('rx_classifier:train_classifier')
 SampleKind = Literal['sig', 'bkg']
 '''Kinds of samples used in the training'''
 
-_CACHE = tempfile.TemporaryDirectory(prefix = 'rx_classifier_')
-'''Temporary directory where the merged samples are stored during the run'''
+_SCRATCH : Final[tempfile.TemporaryDirectory[str]] = tempfile.TemporaryDirectory(prefix = 'rx_classifier_')
+'''Directory that owns the merged samples, recursively removed when the process exits'''
+
+_CACHE : Final[Path] = Path(_SCRATCH.name)
+'''Scratch directory the merged samples are written to, they cannot go to ANADIR'''
 # -------------------------------------
 def _load_config(tool : TrainToolConf) -> ClassifierConf:
     '''
@@ -105,19 +107,18 @@ def _merge_dataframes(
     '''
 
     for sample, rdf, in d_rdf.items():
-        fpath = f'{_CACHE}/{kind}_{sample}.root'
+        fpath = _CACHE / f'{kind}_{sample}.root'
         nevt  = rdf.Count().GetValue()
         if nevt == 0:
             log.warning(f'Dataset {sample} empty, not saving it')
             continue
 
-        if os.path.isfile(fpath):
-            shutil.rmtree(fpath)
+        fpath.unlink(missing_ok = True)
 
         log.info(f'Saving temporary file to: {fpath}')
         rdf.Snapshot('tree', str(fpath))
 
-    rdf = RDataFrame('tree', f'{_CACHE}/{kind}_*.root')
+    rdf = RDataFrame('tree', str(_CACHE / f'{kind}_*.root'))
 
     return rdf
 # -------------------------------------

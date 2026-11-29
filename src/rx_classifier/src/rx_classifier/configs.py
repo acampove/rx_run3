@@ -22,6 +22,7 @@ from dmu.ml.configs  import SampleConf
 from dmu.ml.configs  import SavingConf
 from dmu.ml.configs  import TrainingConf
 from dmu.ml.configs  import TrainMVAConf
+from dmu.ml.configs  import versioned_path
 from dmu.plotting    import Config1D
 from rx_common       import Component
 from rx_common       import Project
@@ -102,8 +103,31 @@ class ClassifierSaving(Serializable, BaseModel, frozen=True, strict=True, extra=
     '''
     Class holding rx specific configuration of where the output is stored
     '''
-    output : str
-    '''Path where the output will be stored, contains a VERSION placeholder'''
+    output : Path
+    '''Directory where the output will be stored, contains a VERSION placeholder'''
+    # --------------------------------------
+    def with_version(self, version : str, q2bin : Qsq, ana_dir : Path) -> 'ClassifierSaving':
+        '''
+        Returns a copy with the VERSION placeholder in the output path replaced
+        and the path made absolute
+
+        version: Version used to replace the placeholder
+        q2bin  : q2 bin used to replace the placeholder
+        ana_dir: Base directory for the absolute path
+
+        Returns
+        -------------
+        Copy of the model with the overridden path
+        '''
+        output = versioned_path(
+            path    = str(self.output),
+            version = version,
+            q2bin   = q2bin,
+            ana_dir = ana_dir)
+
+        saving = ClassifierSaving(output = output)
+
+        return saving
 # --------------------------------------
 class ClassifierPlotting(Serializable, BaseModel, frozen=True, strict=True, extra='forbid'):
     '''
@@ -193,7 +217,7 @@ class ClassifierConf(Serializable, BaseModel, frozen=True, strict=True, extra='f
         return TrainMVAConf(
                 dataset     = dataset,
                 training    = training,
-                saving      = SavingConf(output = Path(self.saving.output)),
+                saving      = SavingConf(output = self.saving.output),
                 plotting    = plotting,
                 diagnostics = self.diagnostics)
 # --------------------------------------

@@ -75,7 +75,7 @@ class TrainingConf(Serializable, BaseModel, frozen=True, strict=True, extra='for
     hyper    : dict[HyperParameter, HyperValue]
     '''Hyperparameters passed to the scikit-learn classifier'''
 # --------------------------------------
-def _with_version(
+def versioned_path(
     path    : str,
     version : str,
     q2bin   : str,
@@ -122,7 +122,7 @@ class SavingConf(Serializable, BaseModel, frozen=True, strict=True, extra='forbi
         -------------
         Copy of the model with the overridden path
         '''
-        output = _with_version(
+        output = versioned_path(
             path    = str(self.output),
             version = version,
             q2bin   = q2bin,
@@ -257,7 +257,7 @@ class TargetOverlayConf(Serializable, BaseModel, frozen=True, strict=True, extra
         -------------
         Copy of the model with the overridden path
         '''
-        plt_dir = _with_version(
+        plt_dir = versioned_path(
             path    = str(self.saving.plt_dir),
             version = version,
             q2bin   = q2bin,
@@ -342,7 +342,7 @@ class CVDiagnosticsConf(Serializable, BaseModel, frozen=True, strict=True, extra
 
             return self
 
-        output = _with_version(
+        output = versioned_path(
             path    = str(self.output),
             version = version,
             q2bin   = q2bin,

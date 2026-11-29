@@ -24,17 +24,6 @@ from dmu.ml.cv_diagnostics import CVDiagnostics
 
 log = LogStore.add_logger('rx_classifier:diagnose_classifier')
 # -------------------------------
-# REVIEW: I do not think yo uneed a function for this
-def _load_config(args : DiagnosticsArgs) -> DiagnosticsToolConf:
-    '''
-    Loads the YAML configuration and validates it with the DiagnosticsToolConf model
-
-    args: Configuration of the diagnostics tool
-    '''
-    loc = f'diagnostics/{args.conf}.yaml'
-
-    return DiagnosticsToolConf.from_package(package = 'rx_classifier_data', loc = loc)
-# -------------------------------
 def _initialize(args : DiagnosticsArgs) -> None:
     '''
     Sets the log levels and the plotting style
@@ -160,7 +149,9 @@ def main() -> None:
     '''
     args = tyro.cli(DiagnosticsArgs)
 
-    cfg = _load_config(args = args)
+    loc = f'diagnostics/{args.conf}.yaml'
+
+    cfg = DiagnosticsToolConf.from_package(package = 'rx_classifier_data', loc = loc)
 
     _initialize(args = args)
 
