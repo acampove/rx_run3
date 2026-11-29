@@ -47,6 +47,11 @@ to find breaking changes.
 
 - All the code that you need to acces is inside this project. NEVER attempt to read
 code outside the project.
+- To inspect a dependency, run it in the project environment, e.g.
+```bash
+pixi run python -c "import pydantic; print(pydantic.__file__)"
+```
+  instead of searching the filesystem.
 - Use `rg` (ripgrep) instead of `grep` for text and code search.
 - Use `fd` instead of `find`
 - When grepping over the repository execute:
