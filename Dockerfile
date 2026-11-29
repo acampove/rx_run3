@@ -1,13 +1,19 @@
 FROM quay.io/fedora/python-313 AS base
 USER 0
-WORKDIR /workspace
-RUN  curl -fsSL https://pixi.sh/install.sh | sh
+WORKDIR /rx
+RUN  curl -fsSL https://pixi.sh/install.sh | PIXI_VERSION=v0.83.0 sh
 ENV  PATH="$HOME/.pixi/bin:${PATH}"
 
-# ---------- development image ----------
-FROM base AS full
-RUN  pixi config set --global detached-environments /opt/pixi-envs
-CMD  ["pixi", "shell"]
+# ---------- development gpu image ----------
+FROM base AS full_gpu
+COPY pixi.toml pixi.lock ./
+RUN  pixi install --frozen -e dev-gpu
+CMD  ["pixi", "install", "&&", "pixi", "shell", "-e", "dev-gpu"]
+# ---------- development gpu image ----------
+FROM base AS full_cpu
+COPY pixi.toml pixi.lock ./
+RUN  pixi install --frozen -e dev-cpu
+CMD  ["pixi", "install", "&&", "pixi", "shell", "-e", "dev-cpu"]
 # ---------- CI/CD image ----------
 FROM base AS cicd
 COPY pixi.toml pixi.lock ./
