@@ -45,6 +45,8 @@ to find breaking changes.
 
 ## Code navigation and editing
 
+- All the code that you need to acces is inside this project. NEVER attempt to read
+code outside the project.
 - Use `rg` (ripgrep) instead of `grep` for text and code search.
 - Use `fd` instead of `find`
 - When grepping over the repository execute:
