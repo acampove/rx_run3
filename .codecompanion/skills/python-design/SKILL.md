@@ -3,6 +3,26 @@ name       : python-design
 description: Skill used to specify how python projects should be structured
 ---
 
+# Constants
+
+- These are meant to be used instead of magic numbers or magic strings.
+- The constants are meant to be upper case and go at the beggining of the module, before the first class or functions
+- The constants shouls start with a leading undescore, unless they are used outside the module.
+- Write them as:
+
+```python
+_RGXPR : Final[str] = r'brem_(xx\d)_b(\d)_(?:rk|rkst)_(?:ee|mm)_(scale|reso)_flt'
+'''Regex for non-fractions'''
+
+_RGXFR : Final[str] = r'(brem|block)_brem_([x012]{3})_b(\d)(_reso)?_flt'
+'''Regex for fractions'''
+```
+
+i.e. 
+    - Use `Final` to declare these variables as constant.
+    - Use spaces between constants.
+    - Use docstrings explaining what the constant is for.
+
 # Temporary files and directories
 
 - Do not hardcode paths for temporary outputs, e.g. do not do:
