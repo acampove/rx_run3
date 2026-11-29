@@ -153,7 +153,7 @@ build-cpu       = {
     cmd         = 'podman build --target rx_full_cpu --network=host -t rx_full_cpu -f Dockerfile .',
     description = 'Builds podman image from dockerfile using full with CPU packages'}
 container-cpu   = {
-    cmd         = "podman run -it --rm --network=host -v $ANADIR:/data:Z -v $PIXI_WORKSPACE_ROOT:/rx:Z -v $HOME:/opt/app-root/src:Z -e ANADIR=/data localhost/rx_full_cpu",
+    cmd         = "podman run -it --rm --tmpfs /rx/.pixi --network=host -v $ANADIR:/data:Z -v $PIXI_WORKSPACE_ROOT:/rx:Z -v $HOME:/opt/app-root/src:Z -e ANADIR=/data localhost/rx_full_cpu",
     description = 'Create a container with full tag of image', depends-on = ['build-cpu']}
 # --------------------
 [feature.cicd.tasks]
