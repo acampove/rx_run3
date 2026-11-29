@@ -6,14 +6,16 @@ ENV  PATH="$HOME/.pixi/bin:${PATH}"
 
 # ---------- development gpu image ----------
 FROM base AS rx_full_gpu
+RUN  pixi config set --global detached-environments /opt/pixi-envs
 COPY pixi.toml pixi.lock ./
 RUN  pixi install --frozen -e dev-gpu
-CMD  ["pixi", "install", "&&", "pixi", "shell", "-e", "dev-gpu"]
+CMD  pixi install --frozen -e dev-cpu && pixi shell -e dev-cpu
 # ---------- development gpu image ----------
 FROM base AS rx_full_cpu
+RUN  pixi config set --global detached-environments /opt/pixi-envs
 COPY pixi.toml pixi.lock ./
 RUN  pixi install --frozen -e dev-cpu
-CMD  ["pixi", "install", "&&", "pixi", "shell", "-e", "dev-cpu"]
+CMD  pixi install --frozen -e dev-cpu && pixi shell -e dev-cpu
 # ---------- CI/CD image ----------
 FROM base AS rx_cicd
 COPY pixi.toml pixi.lock ./
