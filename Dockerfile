@@ -3,6 +3,7 @@ USER 0
 WORKDIR /rx
 RUN  curl -fsSL https://pixi.sh/install.sh | PIXI_VERSION=v0.83.0 sh
 ENV  PATH="$HOME/.pixi/bin:${PATH}"
+ENV  CONTAINER_HOME=$HOME
 
 # ---------- development gpu image ----------
 FROM base AS rx_full_gpu
